@@ -1,0 +1,396 @@
+package com.example.doomscrollingdetector.services
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.Display
+import android.view.accessibility.AccessibilityEvent
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import com.example.doomscrollingdetector.data.model.ContentTypeEvent
+import com.example.doomscrollingdetector.data.model.InteractionEvent
+import com.example.doomscrollingdetector.data.model.InteractionType
+import com.example.doomscrollingdetector.data.model.ScrollEvent
+import com.example.doomscrollingdetector.data.repository.EventRepository
+import com.example.doomscrollingdetector.domain.analyzer.MetricsAggregator
+import kotlinx.coroutines.*
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import java.io.ByteArrayOutputStream
+import kotlin.math.abs
+
+class TikTokEventCaptureService : AccessibilityService() {
+
+  private val TAG = "TikTokEventCapture"
+
+  private val handler = Handler(Looper.getMainLooper())
+  private val eventRepo = EventRepository()
+
+  // ----------------------------
+  // Variabili scroll singoli
+  // ----------------------------
+  private var lastScrollEventTime = 0L
+  private var lastScrollY = 0
+  private var scrollStartTime = 0L
+  private var scrollStartY = 0
+  private var isScrolling = false
+
+  private var lastVideoStartTime = 0L
+  private var eventsCountDuringGesture = 0
+  private var cumulativeDelta = 0
+
+  private val NO_SCROLL_TIMEOUT = 250L
+  private val MIN_TOTAL_DELTA = 30
+  private val MIN_EVENTS_PER_GESTURE = 2
+  private val MIN_SCROLL_DELTA = 10
+
+  private var scrollEndRunnable: Runnable? = null
+
+  // ----------------------------
+  // Variabili scroll session
+  // ----------------------------
+  private var sessionStartTime = 0L
+  private var lastScrollTime = 0L
+  private var isSessionActive = false
+  private var sessionEndRunnable: Runnable? = null
+  private val SESSION_IDLE_TIMEOUT_MS = 20000L // 20 secondi
+
+  // ----------------------------
+  // Interazioni (click)
+  // ----------------------------
+  private var lastClickTime = 0L
+  private val DOUBLE_TAP_THRESHOLD_MS = 300L
+
+  // ----------------------------
+  // Screenshot routine
+  // ----------------------------
+  private var screenshotJob: Job? = null
+
+  override fun onServiceConnected() {
+    super.onServiceConnected()
+    Log.i(TAG, "Service connected ✅")
+  }
+
+  @RequiresApi(Build.VERSION_CODES.R)
+  override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+    if (event == null) return
+    if (event.packageName?.toString() != "com.zhiliaoapp.musically") return
+
+    val ts = System.currentTimeMillis()
+
+    when (event.eventType) {
+      AccessibilityEvent.TYPE_VIEW_SCROLLED -> handleScrollEvent(event, ts)
+      AccessibilityEvent.TYPE_VIEW_CLICKED -> handleClickEvent(event, ts)
+    }
+  }
+
+  // ----------------------------
+  // CLICK / INTERACTION HANDLER
+  // ----------------------------
+  private fun handleClickEvent(event: AccessibilityEvent, timestamp: Long) {
+    val viewId = try {
+      event.source?.viewIdResourceName ?: "unknown"
+    } catch (_: Throwable) {
+      "no-source"
+    }
+
+    val diff = timestamp - lastClickTime
+
+    if (diff in 50..DOUBLE_TAP_THRESHOLD_MS) {
+      Log.i(TAG, "Detected DOUBLE TAP (LIKE)")
+      eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.LIKE))
+    }else if (!viewId.contains("md", ignoreCase = true) && !viewId.contains("long_press_layout", ignoreCase = true)){
+      Log.i(TAG, "General Video Interaction on: $viewId")
+      eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.GENERAL))
+    }else if (viewId.contains("md", ignoreCase = true)){
+      Log.i(TAG, "Switch Tab: $viewId")
+      //termino la sessione di scroll
+      if(isSessionActive){
+        endScrollSession()
+      }
+    }
+
+    lastClickTime = timestamp
+
+  }
+
+  // ----------------------------
+  // SCROLL EVENT HANDLER
+  // ----------------------------
+  @RequiresApi(Build.VERSION_CODES.R)
+  private fun handleScrollEvent(event: AccessibilityEvent, timestamp: Long) {
+    val dx = event.scrollX
+    val dy = event.scrollY
+
+    if (abs(dy) <= MIN_SCROLL_DELTA || abs(dy) <= abs(dx)) return
+
+    // ---------------------------
+    // SESSION START
+    // ---------------------------
+    if (!isSessionActive) {
+      isSessionActive = true
+      sessionStartTime = timestamp
+
+      Log.i(TAG, "🚀 Scroll SESSION START")
+
+      startScreenshotRoutine()
+      startSessionEndWatcher()
+    }
+
+    lastScrollTime = timestamp
+
+    // ---------------------------
+    // GESTURE START
+    // ---------------------------
+    if (!isScrolling) {
+
+      if (lastVideoStartTime != 0L) {
+        val watchTime = timestamp - lastVideoStartTime
+        Log.i(TAG, "⏱ Video watch time = ${watchTime}ms")
+        eventRepo.addWatchTime(watchTime)
+      }
+
+      isScrolling = true
+      scrollStartTime = timestamp
+      scrollStartY = dy
+      cumulativeDelta = 0
+      eventsCountDuringGesture = 0
+
+      Log.i(TAG, "🟢 Gesture START at Y=$scrollStartY")
+    }
+
+    val deltaY = dy - lastScrollY
+    cumulativeDelta += abs(deltaY)
+    eventsCountDuringGesture++
+    lastScrollY = dy
+    lastScrollEventTime = timestamp
+
+    Log.d(TAG, "↕ Scroll deltaY=$deltaY cumulative=$cumulativeDelta")
+
+    // ---------------------------
+    // GESTURE END TIMER
+    // ---------------------------
+    scrollEndRunnable?.let { handler.removeCallbacks(it) }
+    scrollEndRunnable = Runnable {
+      val elapsed = System.currentTimeMillis() - lastScrollEventTime
+      if (elapsed >= NO_SCROLL_TIMEOUT && isScrolling) {
+        finishScrollGesture()
+      }
+    }
+    handler.postDelayed(scrollEndRunnable!!, NO_SCROLL_TIMEOUT)
+  }
+
+  // ----------------------------
+  // FINE GESTURE
+  // ----------------------------
+  private fun finishScrollGesture() {
+    val gestureEndTime = lastScrollEventTime
+    val duration = gestureEndTime - scrollStartTime
+    val totalDelta = lastScrollY - scrollStartY
+    val velocity = if (duration > 0) abs(totalDelta).toFloat() / duration else 0f
+    val direction = when {
+      totalDelta > 0 -> "DOWN"
+      totalDelta < 0 -> "UP"
+      else -> "NONE"
+    }
+
+    if (cumulativeDelta >= MIN_TOTAL_DELTA && eventsCountDuringGesture >= MIN_EVENTS_PER_GESTURE) {
+
+      Log.i(
+        TAG,
+        "🔚 GESTURE END → ΔY=$totalDelta, duration=${duration}ms, " +
+                "velocity=${"%.3f".format(velocity)} px/ms, direction=$direction"
+      )
+
+      val scrollEvent = ScrollEvent(
+        timestamp = gestureEndTime,
+        totalDelta = totalDelta,
+        durationMs = duration,
+        velocity = velocity,
+        direction = direction
+      )
+      eventRepo.addScrollEvent(scrollEvent)
+    } else {
+      Log.i(TAG, "⚪ Gesture ignored (too small)")
+    }
+
+    lastVideoStartTime = System.currentTimeMillis()
+
+    isScrolling = false
+    cumulativeDelta = 0
+    eventsCountDuringGesture = 0
+  }
+
+  // ----------------------------
+  // FINE SESSIONE
+  // ----------------------------
+  private fun endScrollSession() {
+    isSessionActive = false
+    stopScreenshotRoutine()
+
+    val sessionEnd = lastScrollTime
+    val sessionStart = sessionStartTime
+
+    Log.i(TAG, "🛑 Scroll SESSION END")
+
+    val scrollEvents = eventRepo.getScrollEvents()
+    val interactionEvents = eventRepo.getInteractionEvents()
+
+    val metrics = MetricsAggregator.aggregate(
+      scrollEvents = scrollEvents,
+      interactions = interactionEvents,
+      sessionStart = sessionStart,
+      sessionEnd = sessionEnd,
+      videoWatchTimes = eventRepo.getWatchTimes(),
+      contentTypes = eventRepo.getContentTypeEvents()
+    )
+
+    Log.i(TAG, "📊 FINAL SESSION METRICS:\n$metrics")
+
+    eventRepo.clear()
+    sessionEndRunnable = null
+  }
+
+
+  private fun startSessionEndWatcher() {
+    if (sessionEndRunnable != null) return
+
+    sessionEndRunnable = object : Runnable {
+      override fun run() {
+        val idle = System.currentTimeMillis() - lastScrollTime
+
+        if (isSessionActive && idle > SESSION_IDLE_TIMEOUT_MS) {
+          Log.i(TAG, "💤 Idle > 20s → ending session")
+          endScrollSession()
+        }
+
+        handler.postDelayed(this, 1000)
+      }
+    }
+
+    handler.postDelayed(sessionEndRunnable!!, 1000)
+  }
+
+  override fun onInterrupt() {}
+
+  // ----------------------------
+  // SCREENSHOT ROUTINE
+  // ----------------------------
+  @RequiresApi(Build.VERSION_CODES.R)
+  private fun startScreenshotRoutine() {
+    screenshotJob?.cancel()
+
+    Log.i(TAG, "📸 Screenshot routine START")
+
+    screenshotJob = CoroutineScope(Dispatchers.Main).launch {
+      while (isSessionActive) {
+        delay(30000)
+        captureScreenshot()
+      }
+    }
+  }
+
+  private fun stopScreenshotRoutine() {
+    Log.i(TAG, "📵 Screenshot routine STOP")
+    screenshotJob?.cancel()
+  }
+
+  // ----------------------------
+  // SCREENSHOT
+  // ----------------------------
+  @RequiresApi(Build.VERSION_CODES.R)
+  private fun captureScreenshot() {
+    val executor = ContextCompat.getMainExecutor(this)
+
+    takeScreenshot(
+      Display.DEFAULT_DISPLAY,
+      executor,
+      object : TakeScreenshotCallback {
+        override fun onSuccess(result: ScreenshotResult) {
+          Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)?.let {
+            Log.i(TAG, "📸 Screenshot captured successfully")
+            processScreenshot(it)
+          }
+        }
+
+        override fun onFailure(errorCode: Int) {
+          Log.e(TAG, "❌ Screenshot failed: code=$errorCode")
+        }
+      }
+    )
+  }
+
+  // ----------------------------
+  // SERVER CONTENT CLASSIFICATION
+  // ----------------------------
+  private fun cropCenterForVideo(bmp: Bitmap): Bitmap {
+    val w = bmp.width
+    val h = bmp.height
+
+    val cropW = (w * 0.90).toInt()
+    val cropH = (h * 0.70).toInt()
+    val left = (w - cropW) / 2
+    val top = ((h - cropH) / 2.5).toInt()
+
+    return Bitmap.createBitmap(bmp, left, top, cropW, cropH)
+  }
+
+  private suspend fun classifyViaServer(bitmap: Bitmap): String {
+    return try {
+      val cropped = cropCenterForVideo(bitmap)
+
+      val stream = ByteArrayOutputStream()
+      cropped.compress(Bitmap.CompressFormat.JPEG, 80, stream)
+      val jpegBytes = stream.toByteArray()
+
+      val client = okhttp3.OkHttpClient()
+
+      val requestBody = okhttp3.MultipartBody.Builder()
+        .setType(okhttp3.MultipartBody.FORM)
+        .addFormDataPart(
+          "file", "frame.jpg",
+          okhttp3.RequestBody.create("image/jpeg".toMediaTypeOrNull(), jpegBytes)
+        )
+        .build()
+
+      val request = okhttp3.Request.Builder()
+        .url("http://192.168.1.138:8080/classify")
+        .post(requestBody)
+        .build()
+
+      val response = client.newCall(request).execute()
+      val result = response.body?.string()
+
+      Log.i(TAG, "🌐 SERVER RESULT: $result")
+
+      result ?: "{}"
+
+    } catch (e: Exception) {
+      Log.e(TAG, "❌ ServerClassifier error: ${e.message}")
+      "{}"
+    }
+  }
+
+
+  @RequiresApi(Build.VERSION_CODES.R)
+  private fun processScreenshot(bitmap: Bitmap) {
+    CoroutineScope(Dispatchers.IO).launch {
+      try {
+        Log.i(TAG, "🔍 Classifying screenshot via server…")
+
+        val contentType = classifyViaServer(bitmap)
+
+        Log.i(TAG, "🏷 Content type detected: $contentType")
+
+        eventRepo.addContentTypeEvent(
+          ContentTypeEvent(System.currentTimeMillis(), contentType)
+        )
+
+      } catch (e: Exception) {
+        Log.e(TAG, "❌ Screenshot processing error: ${e.message}")
+      }
+    }
+  }
+}
