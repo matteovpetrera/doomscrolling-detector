@@ -1,4 +1,4 @@
-package com.example.doomscrollingdetector.domain.analyzer
+package com.example.doomscrollingdetector.domain
 
 import com.example.doomscrollingdetector.data.model.ContentTypeEvent
 import com.example.doomscrollingdetector.data.model.InteractionEvent

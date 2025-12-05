@@ -1,6 +1,7 @@
 package com.example.doomscrollingdetector.services
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
@@ -14,8 +15,12 @@ import com.example.doomscrollingdetector.data.model.ContentTypeEvent
 import com.example.doomscrollingdetector.data.model.InteractionEvent
 import com.example.doomscrollingdetector.data.model.InteractionType
 import com.example.doomscrollingdetector.data.model.ScrollEvent
+import com.example.doomscrollingdetector.data.model.SessionMetrics
 import com.example.doomscrollingdetector.data.repository.EventRepository
-import com.example.doomscrollingdetector.domain.analyzer.MetricsAggregator
+import com.example.doomscrollingdetector.data.repository.SessionRepository
+import com.example.doomscrollingdetector.domain.LabelingScheduler
+import com.example.doomscrollingdetector.domain.MetricsAggregator
+import com.example.doomscrollingdetector.ui.components.FeedbackOverlayService
 import kotlinx.coroutines.*
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import java.io.ByteArrayOutputStream
@@ -68,8 +73,19 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   private var screenshotJob: Job? = null
 
+  // ----------------------------
+  // scheduler + session repo + overlay ui
+  // ----------------------------
+  private lateinit var labelingScheduler: LabelingScheduler
+  private lateinit var sessionRepository: SessionRepository
+
+
   override fun onServiceConnected() {
     super.onServiceConnected()
+
+    labelingScheduler = LabelingScheduler(this)
+    sessionRepository = SessionRepository(this)
+
     Log.i(TAG, "Service connected ✅")
   }
 
@@ -248,6 +264,12 @@ class TikTokEventCaptureService : AccessibilityService() {
     )
 
     Log.i(TAG, "📊 FINAL SESSION METRICS:\n$metrics")
+    labelingScheduler.onSessionFinished()
+
+    if (labelingScheduler.shouldAskLabel()) {
+      showFeedbackOverlay(metrics)
+      labelingScheduler.onLabelAsked()
+    }
 
     eventRepo.clear()
     sessionEndRunnable = null
@@ -392,5 +414,18 @@ class TikTokEventCaptureService : AccessibilityService() {
         Log.e(TAG, "❌ Screenshot processing error: ${e.message}")
       }
     }
+  }
+
+  private fun showFeedbackOverlay(metrics: SessionMetrics) {
+    if (!android.provider.Settings.canDrawOverlays(this)) {
+      Log.w(TAG, "Overlay permission not granted, cannot show feedback UI")
+      return
+    }
+
+    val intent = Intent(this, FeedbackOverlayService::class.java).apply {
+      putExtra("sessionMetrics", metrics)
+    }
+
+    startService(intent)
   }
 }

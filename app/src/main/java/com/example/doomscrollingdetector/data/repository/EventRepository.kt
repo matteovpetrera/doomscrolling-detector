@@ -3,8 +3,6 @@ package com.example.doomscrollingdetector.data.repository
 import com.example.doomscrollingdetector.data.model.ContentTypeEvent
 import com.example.doomscrollingdetector.data.model.InteractionEvent
 import com.example.doomscrollingdetector.data.model.ScrollEvent
-import com.example.doomscrollingdetector.data.model.SessionMetrics
-import com.example.doomscrollingdetector.domain.analyzer.MetricsAggregator
 
 class EventRepository {
 

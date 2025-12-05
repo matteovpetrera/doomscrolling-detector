@@ -13,4 +13,4 @@ data class SessionMetrics(
   val depthOfEngagement: Double,
   val avgWatchTime: Double,
   val contentDistribution: Map<String, Int>
-)
+): java.io.Serializable
