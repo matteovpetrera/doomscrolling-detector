@@ -29,6 +29,7 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import androidx.core.content.edit
 import com.example.doomscrollingdetector.MainActivity
+import com.example.doomscrollingdetector.utils.classifyViaServer
 import com.example.doomscrollingdetector.utils.generateThresholdsViaServer
 import com.google.gson.Gson
 
@@ -352,57 +353,6 @@ class TikTokEventCaptureService : AccessibilityService() {
         }
       }
     )
-  }
-
-  // ----------------------------
-  // SERVER CONTENT CLASSIFICATION
-  // ----------------------------
-  private fun cropCenterForVideo(bmp: Bitmap): Bitmap {
-    val w = bmp.width
-    val h = bmp.height
-
-    val cropW = (w * 0.90).toInt()
-    val cropH = (h * 0.70).toInt()
-    val left = (w - cropW) / 2
-    val top = ((h - cropH) / 2.5).toInt()
-
-    return Bitmap.createBitmap(bmp, left, top, cropW, cropH)
-  }
-
-  private fun classifyViaServer(bitmap: Bitmap): String {
-    return try {
-      val cropped = cropCenterForVideo(bitmap)
-
-      val stream = ByteArrayOutputStream()
-      cropped.compress(Bitmap.CompressFormat.JPEG, 80, stream)
-      val jpegBytes = stream.toByteArray()
-
-      val client = okhttp3.OkHttpClient()
-
-      val requestBody = okhttp3.MultipartBody.Builder()
-        .setType(okhttp3.MultipartBody.FORM)
-        .addFormDataPart(
-          "file", "frame.jpg",
-          okhttp3.RequestBody.create("image/jpeg".toMediaTypeOrNull(), jpegBytes)
-        )
-        .build()
-
-      val request = okhttp3.Request.Builder()
-        .url("http://192.168.1.138:8080/classify")
-        .post(requestBody)
-        .build()
-
-      val response = client.newCall(request).execute()
-      val result = response.body?.string()
-
-      Log.i(TAG, "🌐 SERVER RESULT: $result")
-
-      result ?: "{}"
-
-    } catch (e: Exception) {
-      Log.e(TAG, "❌ ServerClassifier error: ${e.message}")
-      "{}"
-    }
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
