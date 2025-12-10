@@ -21,7 +21,7 @@ class SessionRepository(context: Context) {
     prefs.edit() {
       putString("sessions_json", gson.toJson(all))
     }
-    Log.i(TAG, "LABELED SESSION: ${session}")
+    Log.i(TAG, "LABELED SESSION: $session")
     Log.i(TAG, "ALL LABELED SESSION: ${loadAllSessions().toJson()}")
   }
 
@@ -31,27 +31,29 @@ class SessionRepository(context: Context) {
     return gson.fromJson(json, type)
   }
 
-  fun exportDataset(context: Context): File? {
-    val sessions = loadAllSessions()
-    if (sessions.isEmpty()) return null
-    val gson = Gson()
+  fun loadYesterdaySessions(): List<LabeledSession> {
+    val now = System.currentTimeMillis()
+    val todayStart = now - (now % (24 * 60 * 60 * 1000))
+    val yesterdayStart = todayStart - 24 * 60 * 60 * 1000
 
-    // JSON strutturato
-    val wrapper = mapOf("sessions" to sessions)
-
-    val jsonString = gson.toJson(wrapper)
-
-    val fileName = "labeled_sessions_dataset.json"
-    val outputFile = File(context.filesDir, fileName)
-
-    return try {
-      outputFile.writeText(jsonString)
-      outputFile
-    } catch (e: Exception) {
-      e.printStackTrace()
-      null
+    return loadAllSessions().filter {
+      it.timestamp in yesterdayStart until todayStart
     }
   }
+
+  fun getSessionsOfTodayAsJson(): String {
+    val todayStart = getTodayDate()
+
+    val todaySessions = loadAllSessions().filter { session ->
+      session.timestamp >= todayStart &&
+              session.timestamp < todayStart + 24 * 60 * 60 * 1000
+    }
+
+    val wrapper = mapOf("sessions" to todaySessions)
+
+    return gson.toJson(wrapper)
+  }
+
 
   fun getTodaySessionCount(): Int {
     val today = getTodayDate()

@@ -12,7 +12,7 @@ export async function computeThresholds(req, res) {
 
 export async function updateThresholdsController(req, res) {
   try {
-    const sessions = req.body.sessions;
+    const sessions = req.body;
     const result = await updateThresholds(sessions);
     res.json(result);
   } catch (err) {

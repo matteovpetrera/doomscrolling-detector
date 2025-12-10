@@ -17,7 +17,7 @@ export async function computeInitialThresholds(datasetJson) {
     DATASET: JSON.stringify(datasetJson.sessions, null, 2)
   });
 
-  console.log("🔥 PROMPT INVIATO ALL'LLM:\n", prompt);
+  console.log("🔥 PROMPT INVIATO ALL'LLM:\n");
 
   const llmOutput = await askLLM(prompt);
   const parsed = JSON.parse(llmOutput);

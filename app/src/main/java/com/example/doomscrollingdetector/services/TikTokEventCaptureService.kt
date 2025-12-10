@@ -18,13 +18,19 @@ import com.example.doomscrollingdetector.data.model.ScrollEvent
 import com.example.doomscrollingdetector.data.model.SessionMetrics
 import com.example.doomscrollingdetector.data.repository.EventRepository
 import com.example.doomscrollingdetector.data.repository.SessionRepository
+import com.example.doomscrollingdetector.data.repository.ThresholdRepository
 import com.example.doomscrollingdetector.domain.LabelingScheduler
 import com.example.doomscrollingdetector.domain.MetricsAggregator
 import com.example.doomscrollingdetector.ui.components.FeedbackOverlayService
+import com.example.doomscrollingdetector.utils.updateThresholdsViaServer
 import kotlinx.coroutines.*
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
+import androidx.core.content.edit
+import com.example.doomscrollingdetector.MainActivity
+import com.example.doomscrollingdetector.utils.generateThresholdsViaServer
+import com.google.gson.Gson
 
 class TikTokEventCaptureService : AccessibilityService() {
 
@@ -78,6 +84,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   private lateinit var labelingScheduler: LabelingScheduler
   private lateinit var sessionRepository: SessionRepository
+  private lateinit var thresholdRepository: ThresholdRepository
 
 
   override fun onServiceConnected() {
@@ -85,8 +92,10 @@ class TikTokEventCaptureService : AccessibilityService() {
 
     labelingScheduler = LabelingScheduler(this)
     sessionRepository = SessionRepository(this)
+    thresholdRepository = ThresholdRepository(this)
 
     Log.i(TAG, "Service connected ✅")
+    //Log.i(TAG, "TODAY THRESHOLDS" + thresholdRepository.loadThresholds().toString())
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
@@ -117,10 +126,10 @@ class TikTokEventCaptureService : AccessibilityService() {
     if (diff in 50..DOUBLE_TAP_THRESHOLD_MS) {
       Log.i(TAG, "Detected DOUBLE TAP (LIKE)")
       eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.LIKE))
-    }else if (!viewId.contains("md", ignoreCase = true) && !viewId.contains("long_press_layout", ignoreCase = true)){
+    }else if (!viewId.contains("mf", ignoreCase = true) && !viewId.contains("long_press_layout", ignoreCase = true)){
       Log.i(TAG, "General Video Interaction on: $viewId")
       eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.GENERAL))
-    }else if (viewId.contains("md", ignoreCase = true)){
+    }else if (viewId.contains("mf", ignoreCase = true)){
       Log.i(TAG, "Switch Tab: $viewId")
       //termino la sessione di scroll
       if(isSessionActive){
@@ -151,6 +160,7 @@ class TikTokEventCaptureService : AccessibilityService() {
 
       Log.i(TAG, "🚀 Scroll SESSION START")
 
+      checkAndRunDailyThresholdUpdate()
       startScreenshotRoutine()
       startSessionEndWatcher()
     }
@@ -426,5 +436,34 @@ class TikTokEventCaptureService : AccessibilityService() {
     }
 
     startService(intent)
+  }
+
+  private fun checkAndRunDailyThresholdUpdate() {
+    val repo = SessionRepository(this)
+
+    val todayStart = System.currentTimeMillis().let {
+      it - (it % (24 * 60 * 60 * 1000))
+    }
+    val prefs = getSharedPreferences("daily_update", MODE_PRIVATE)
+
+    val lastUpdate = prefs.getLong("last_update", 0)
+
+    // Se l'ultimo update NON è oggi → trigger update
+    if (lastUpdate < todayStart) {
+      val yesterdaySessions = repo.loadYesterdaySessions()
+
+      if (yesterdaySessions.isNotEmpty()) {
+        Log.i(TAG, "📨 Inviando sessioni di ieri al server per aggiornamento soglie…")
+
+        CoroutineScope(Dispatchers.IO).launch {
+          val result = updateThresholdsViaServer(yesterdaySessions.toString())
+          thresholdRepository.saveThresholds(result)
+        }
+
+        prefs.edit() { putLong("last_update", System.currentTimeMillis()) }
+      } else {
+        Log.i(TAG, "ℹ️ Nessuna sessione ieri → nessun update richiesto")
+      }
+    }
   }
 }
