@@ -1,4 +1,4 @@
-import { classifyImageBuffer } from "../services/visionService.js";
+import { classifyImageBuffer } from "../services/classifyService.js";
 
 const CATEGORIES = [
   "news", "politics", "meme", "cooking", "sports",

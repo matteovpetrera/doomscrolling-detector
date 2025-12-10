@@ -359,7 +359,7 @@ class TikTokEventCaptureService : AccessibilityService() {
     return Bitmap.createBitmap(bmp, left, top, cropW, cropH)
   }
 
-  private suspend fun classifyViaServer(bitmap: Bitmap): String {
+  private fun classifyViaServer(bitmap: Bitmap): String {
     return try {
       val cropped = cropCenterForVideo(bitmap)
 
@@ -394,7 +394,6 @@ class TikTokEventCaptureService : AccessibilityService() {
       "{}"
     }
   }
-
 
   @RequiresApi(Build.VERSION_CODES.R)
   private fun processScreenshot(bitmap: Bitmap) {

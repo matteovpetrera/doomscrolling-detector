@@ -8,6 +8,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import androidx.core.content.edit
 import com.example.logtest.utils.toJson
+import java.io.File
 
 class SessionRepository(context: Context) {
 
@@ -28,6 +29,28 @@ class SessionRepository(context: Context) {
     val json = prefs.getString("sessions_json", "[]")
     val type = object : TypeToken<List<LabeledSession>>() {}.type
     return gson.fromJson(json, type)
+  }
+
+  fun exportDataset(context: Context): File? {
+    val sessions = loadAllSessions()
+    if (sessions.isEmpty()) return null
+    val gson = Gson()
+
+    // JSON strutturato
+    val wrapper = mapOf("sessions" to sessions)
+
+    val jsonString = gson.toJson(wrapper)
+
+    val fileName = "labeled_sessions_dataset.json"
+    val outputFile = File(context.filesDir, fileName)
+
+    return try {
+      outputFile.writeText(jsonString)
+      outputFile
+    } catch (e: Exception) {
+      e.printStackTrace()
+      null
+    }
   }
 
   fun getTodaySessionCount(): Int {

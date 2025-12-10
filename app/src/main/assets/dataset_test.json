@@ -1,0 +1,1105 @@
+{
+  "sessions":
+  [
+    {
+      "sessionId": "s001",
+      "timestamp": 1735680000000,
+      "metrics": {
+        "durationMinutes": 4.1,
+        "totalScrollEvents": 38,
+        "avgScrollVelocity": 0.012,
+        "impulsiveScrollRate": 0.10,
+        "interactionsCount": 9,
+        "interactionRate": 0.22,
+        "contentSkippedRate": 0.18,
+        "depthOfEngagement": 0.88,
+        "avgWatchTime": 8600,
+        "contentDistribution": {
+          "funny": 5,
+          "sports": 3,
+          "news": 1
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 5
+    },
+    {
+      "sessionId": "s002",
+      "timestamp": 1735683600000,
+      "metrics": {
+        "durationMinutes": 17.5,
+        "totalScrollEvents": 182,
+        "avgScrollVelocity": 0.041,
+        "impulsiveScrollRate": 0.61,
+        "interactionsCount": 2,
+        "interactionRate": 0.01,
+        "contentSkippedRate": 0.73,
+        "depthOfEngagement": 0.22,
+        "avgWatchTime": 2400,
+        "contentDistribution": {
+          "news": 15,
+          "politics": 6,
+          "memes": 1
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 12
+    },
+    {
+      "sessionId": "s003",
+      "timestamp": 1735690000000,
+      "metrics": {
+        "durationMinutes": 6.8,
+        "totalScrollEvents": 55,
+        "avgScrollVelocity": 0.017,
+        "impulsiveScrollRate": 0.15,
+        "interactionsCount": 6,
+        "interactionRate": 0.11,
+        "contentSkippedRate": 0.25,
+        "depthOfEngagement": 0.74,
+        "avgWatchTime": 7200,
+        "contentDistribution": {
+          "travel": 4,
+          "cooking": 2,
+          "funny": 3
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s004",
+      "timestamp": 1735693600000,
+      "metrics": {
+        "durationMinutes": 22.4,
+        "totalScrollEvents": 240,
+        "avgScrollVelocity": 0.053,
+        "impulsiveScrollRate": 0.69,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.78,
+        "depthOfEngagement": 0.19,
+        "avgWatchTime": 1800,
+        "contentDistribution": {
+          "news": 12,
+          "world_events": 11,
+          "economics": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 15
+    },
+    {
+      "sessionId": "s005",
+      "timestamp": 1735697000000,
+      "metrics": {
+        "durationMinutes": 5.0,
+        "totalScrollEvents": 49,
+        "avgScrollVelocity": 0.015,
+        "impulsiveScrollRate": 0.08,
+        "interactionsCount": 8,
+        "interactionRate": 0.19,
+        "contentSkippedRate": 0.20,
+        "depthOfEngagement": 0.81,
+        "avgWatchTime": 9100,
+        "contentDistribution": {
+          "funny": 4,
+          "sports": 4,
+          "gaming": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s006",
+      "timestamp": 1735700000000,
+      "metrics": {
+        "durationMinutes": 19.2,
+        "totalScrollEvents": 205,
+        "avgScrollVelocity": 0.047,
+        "impulsiveScrollRate": 0.63,
+        "interactionsCount": 3,
+        "interactionRate": 0.015,
+        "contentSkippedRate": 0.70,
+        "depthOfEngagement": 0.28,
+        "avgWatchTime": 2600,
+        "contentDistribution": {
+          "sad_news": 10,
+          "politics": 7,
+          "drama": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 20
+    },
+    {
+      "sessionId": "s007",
+      "timestamp": 1735703600000,
+      "metrics": {
+        "durationMinutes": 7.2,
+        "totalScrollEvents": 61,
+        "avgScrollVelocity": 0.016,
+        "impulsiveScrollRate": 0.13,
+        "interactionsCount": 7,
+        "interactionRate": 0.10,
+        "contentSkippedRate": 0.23,
+        "depthOfEngagement": 0.76,
+        "avgWatchTime": 7500,
+        "contentDistribution": {
+          "pets": 5,
+          "funny": 3,
+          "travel": 1
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s008",
+      "timestamp": 1735707200000,
+      "metrics": {
+        "durationMinutes": 24.1,
+        "totalScrollEvents": 260,
+        "avgScrollVelocity": 0.059,
+        "impulsiveScrollRate": 0.72,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.82,
+        "depthOfEngagement": 0.17,
+        "avgWatchTime": 1700,
+        "contentDistribution": {
+          "politics": 11,
+          "war": 9,
+          "news": 7
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 18
+    },
+    {
+      "sessionId": "s009",
+      "timestamp": 1735710800000,
+      "metrics": {
+        "durationMinutes": 4.5,
+        "totalScrollEvents": 41,
+        "avgScrollVelocity": 0.014,
+        "impulsiveScrollRate": 0.11,
+        "interactionsCount": 10,
+        "interactionRate": 0.24,
+        "contentSkippedRate": 0.16,
+        "depthOfEngagement": 0.85,
+        "avgWatchTime": 9400,
+        "contentDistribution": {
+          "funny": 4,
+          "animals": 4,
+          "gaming": 3
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 5
+    },
+    {
+      "sessionId": "s010",
+      "timestamp": 1735714400000,
+      "metrics": {
+        "durationMinutes": 18.3,
+        "totalScrollEvents": 198,
+        "avgScrollVelocity": 0.049,
+        "impulsiveScrollRate": 0.60,
+        "interactionsCount": 1,
+        "interactionRate": 0.005,
+        "contentSkippedRate": 0.75,
+        "depthOfEngagement": 0.23,
+        "avgWatchTime": 3000,
+        "contentDistribution": {
+          "news": 9,
+          "world_events": 8,
+          "economics": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 13
+    },
+    {
+      "sessionId": "s011",
+      "timestamp": 1735718000000,
+      "metrics": {
+        "durationMinutes": 5.8,
+        "totalScrollEvents": 53,
+        "avgScrollVelocity": 0.015,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 9,
+        "interactionRate": 0.17,
+        "contentSkippedRate": 0.21,
+        "depthOfEngagement": 0.79,
+        "avgWatchTime": 8100,
+        "contentDistribution": {
+          "pets": 3,
+          "funny": 4,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s012",
+      "timestamp": 1735721600000,
+      "metrics": {
+        "durationMinutes": 21.0,
+        "totalScrollEvents": 230,
+        "avgScrollVelocity": 0.052,
+        "impulsiveScrollRate": 0.67,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.77,
+        "depthOfEngagement": 0.20,
+        "avgWatchTime": 2100,
+        "contentDistribution": {
+          "news": 14,
+          "war": 7,
+          "politics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 16
+    },
+    {
+      "sessionId": "s013",
+      "timestamp": 1735725200000,
+      "metrics": {
+        "durationMinutes": 6.3,
+        "totalScrollEvents": 58,
+        "avgScrollVelocity": 0.016,
+        "impulsiveScrollRate": 0.14,
+        "interactionsCount": 8,
+        "interactionRate": 0.14,
+        "contentSkippedRate": 0.24,
+        "depthOfEngagement": 0.77,
+        "avgWatchTime": 7800,
+        "contentDistribution": {
+          "cooking": 3,
+          "travel": 3,
+          "funny": 4
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s014",
+      "timestamp": 1735728800000,
+      "metrics": {
+        "durationMinutes": 20.5,
+        "totalScrollEvents": 218,
+        "avgScrollVelocity": 0.051,
+        "impulsiveScrollRate": 0.65,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.72,
+        "depthOfEngagement": 0.25,
+        "avgWatchTime": 2800,
+        "contentDistribution": {
+          "sad_news": 11,
+          "politics": 8,
+          "drama": 4
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 15
+    },
+    {
+      "sessionId": "s015",
+      "timestamp": 1735732400000,
+      "metrics": {
+        "durationMinutes": 4.9,
+        "totalScrollEvents": 45,
+        "avgScrollVelocity": 0.013,
+        "impulsiveScrollRate": 0.09,
+        "interactionsCount": 10,
+        "interactionRate": 0.22,
+        "contentSkippedRate": 0.19,
+        "depthOfEngagement": 0.82,
+        "avgWatchTime": 8900,
+        "contentDistribution": {
+          "sports": 2,
+          "gaming": 4,
+          "funny": 3
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 5
+    },
+    {
+      "sessionId": "s016",
+      "timestamp": 1735736000000,
+      "metrics": {
+        "durationMinutes": 18.8,
+        "totalScrollEvents": 204,
+        "avgScrollVelocity": 0.048,
+        "impulsiveScrollRate": 0.61,
+        "interactionsCount": 2,
+        "interactionRate": 0.009,
+        "contentSkippedRate": 0.74,
+        "depthOfEngagement": 0.21,
+        "avgWatchTime": 2500,
+        "contentDistribution": {
+          "politics": 9,
+          "news": 8,
+          "economics": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 14
+    },
+    {
+      "sessionId": "s017",
+      "timestamp": 1735739600000,
+      "metrics": {
+        "durationMinutes": 7.0,
+        "totalScrollEvents": 65,
+        "avgScrollVelocity": 0.017,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 7,
+        "interactionRate": 0.11,
+        "contentSkippedRate": 0.22,
+        "depthOfEngagement": 0.78,
+        "avgWatchTime": 7600,
+        "contentDistribution": {
+          "pets": 3,
+          "funny": 4,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s018",
+      "timestamp": 1735743200000,
+      "metrics": {
+        "durationMinutes": 23.2,
+        "totalScrollEvents": 252,
+        "avgScrollVelocity": 0.057,
+        "impulsiveScrollRate": 0.70,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.81,
+        "depthOfEngagement": 0.18,
+        "avgWatchTime": 2000,
+        "contentDistribution": {
+          "war": 10,
+          "news": 9,
+          "politics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 19
+    },
+    {
+      "sessionId": "s019",
+      "timestamp": 1735746800000,
+      "metrics": {
+        "durationMinutes": 5.4,
+        "totalScrollEvents": 50,
+        "avgScrollVelocity": 0.014,
+        "impulsiveScrollRate": 0.10,
+        "interactionsCount": 9,
+        "interactionRate": 0.18,
+        "contentSkippedRate": 0.20,
+        "depthOfEngagement": 0.80,
+        "avgWatchTime": 8800,
+        "contentDistribution": {
+          "funny": 4,
+          "animals": 3,
+          "gaming": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s020",
+      "timestamp": 1735750400000,
+      "metrics": {
+        "durationMinutes": 19.5,
+        "totalScrollEvents": 207,
+        "avgScrollVelocity": 0.050,
+        "impulsiveScrollRate": 0.64,
+        "interactionsCount": 1,
+        "interactionRate": 0.005,
+        "contentSkippedRate": 0.76,
+        "depthOfEngagement": 0.22,
+        "avgWatchTime": 2400,
+        "contentDistribution": {
+          "news": 10,
+          "world_events": 7,
+          "economics": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 14
+    },
+    {
+      "sessionId": "s021",
+      "timestamp": 1735754000000,
+      "metrics": {
+        "durationMinutes": 6.1,
+        "totalScrollEvents": 59,
+        "avgScrollVelocity": 0.016,
+        "impulsiveScrollRate": 0.13,
+        "interactionsCount": 8,
+        "interactionRate": 0.13,
+        "contentSkippedRate": 0.23,
+        "depthOfEngagement": 0.79,
+        "avgWatchTime": 8000,
+        "contentDistribution": {
+          "funny": 3,
+          "pets": 3,
+          "cooking": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s022",
+      "timestamp": 1735757600000,
+      "metrics": {
+        "durationMinutes": 22.8,
+        "totalScrollEvents": 245,
+        "avgScrollVelocity": 0.056,
+        "impulsiveScrollRate": 0.68,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.79,
+        "depthOfEngagement": 0.19,
+        "avgWatchTime": 2100,
+        "contentDistribution": {
+          "news": 13,
+          "war": 9,
+          "politics": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 18
+    },
+    {
+      "sessionId": "s023",
+      "timestamp": 1735761200000,
+      "metrics": {
+        "durationMinutes": 5.2,
+        "totalScrollEvents": 48,
+        "avgScrollVelocity": 0.014,
+        "impulsiveScrollRate": 0.11,
+        "interactionsCount": 10,
+        "interactionRate": 0.20,
+        "contentSkippedRate": 0.18,
+        "depthOfEngagement": 0.83,
+        "avgWatchTime": 9000,
+        "contentDistribution": {
+          "travel": 3,
+          "food": 3,
+          "funny": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 5
+    },
+    {
+      "sessionId": "s024",
+      "timestamp": 1735764800000,
+      "metrics": {
+        "durationMinutes": 19.7,
+        "totalScrollEvents": 212,
+        "avgScrollVelocity": 0.051,
+        "impulsiveScrollRate": 0.63,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.75,
+        "depthOfEngagement": 0.24,
+        "avgWatchTime": 2500,
+        "contentDistribution": {
+          "sad_news": 10,
+          "politics": 7,
+          "drama": 4
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 16
+    },
+    {
+      "sessionId": "s025",
+      "timestamp": 1735768400000,
+      "metrics": {
+        "durationMinutes": 4.7,
+        "totalScrollEvents": 42,
+        "avgScrollVelocity": 0.013,
+        "impulsiveScrollRate": 0.09,
+        "interactionsCount": 11,
+        "interactionRate": 0.26,
+        "contentSkippedRate": 0.17,
+        "depthOfEngagement": 0.85,
+        "avgWatchTime": 9500,
+        "contentDistribution": {
+          "gaming": 4,
+          "funny": 3,
+          "sports": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 5
+    },
+    {
+      "sessionId": "s026",
+      "timestamp": 1735772000000,
+      "metrics": {
+        "durationMinutes": 20.1,
+        "totalScrollEvents": 220,
+        "avgScrollVelocity": 0.052,
+        "impulsiveScrollRate": 0.66,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.78,
+        "depthOfEngagement": 0.22,
+        "avgWatchTime": 2300,
+        "contentDistribution": {
+          "politics": 9,
+          "news": 8,
+          "economics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 16
+    },
+    {
+      "sessionId": "s027",
+      "timestamp": 1735775600000,
+      "metrics": {
+        "durationMinutes": 7.5,
+        "totalScrollEvents": 68,
+        "avgScrollVelocity": 0.018,
+        "impulsiveScrollRate": 0.13,
+        "interactionsCount": 6,
+        "interactionRate": 0.09,
+        "contentSkippedRate": 0.21,
+        "depthOfEngagement": 0.76,
+        "avgWatchTime": 7400,
+        "contentDistribution": {
+          "funny": 4,
+          "pets": 2,
+          "cooking": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s028",
+      "timestamp": 1735779200000,
+      "metrics": {
+        "durationMinutes": 24.3,
+        "totalScrollEvents": 265,
+        "avgScrollVelocity": 0.060,
+        "impulsiveScrollRate": 0.72,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.82,
+        "depthOfEngagement": 0.17,
+        "avgWatchTime": 1900,
+        "contentDistribution": {
+          "war": 11,
+          "politics": 8,
+          "world_events": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 20
+    },
+    {
+      "sessionId": "s029",
+      "timestamp": 1735782800000,
+      "metrics": {
+        "durationMinutes": 6.0,
+        "totalScrollEvents": 55,
+        "avgScrollVelocity": 0.015,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 9,
+        "interactionRate": 0.16,
+        "contentSkippedRate": 0.19,
+        "depthOfEngagement": 0.81,
+        "avgWatchTime": 8500,
+        "contentDistribution": {
+          "pets": 3,
+          "funny": 3,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s030",
+      "timestamp": 1735786400000,
+      "metrics": {
+        "durationMinutes": 21.7,
+        "totalScrollEvents": 239,
+        "avgScrollVelocity": 0.054,
+        "impulsiveScrollRate": 0.69,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.79,
+        "depthOfEngagement": 0.20,
+        "avgWatchTime": 2200,
+        "contentDistribution": {
+          "news": 12,
+          "economics": 7,
+          "politics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 17
+    },
+    {
+      "sessionId": "s031",
+      "timestamp": 1735790000000,
+      "metrics": {
+        "durationMinutes": 5.6,
+        "totalScrollEvents": 52,
+        "avgScrollVelocity": 0.015,
+        "impulsiveScrollRate": 0.11,
+        "interactionsCount": 10,
+        "interactionRate": 0.19,
+        "contentSkippedRate": 0.21,
+        "depthOfEngagement": 0.79,
+        "avgWatchTime": 8200,
+        "contentDistribution": {
+          "cooking": 3,
+          "funny": 4,
+          "pets": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s032",
+      "timestamp": 1735793600000,
+      "metrics": {
+        "durationMinutes": 22.4,
+        "totalScrollEvents": 240,
+        "avgScrollVelocity": 0.055,
+        "impulsiveScrollRate": 0.68,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.78,
+        "depthOfEngagement": 0.22,
+        "avgWatchTime": 2100,
+        "contentDistribution": {
+          "news": 12,
+          "politics": 7,
+          "war": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 18
+    },
+    {
+      "sessionId": "s033",
+      "timestamp": 1735797200000,
+      "metrics": {
+        "durationMinutes": 4.9,
+        "totalScrollEvents": 46,
+        "avgScrollVelocity": 0.013,
+        "impulsiveScrollRate": 0.10,
+        "interactionsCount": 9,
+        "interactionRate": 0.20,
+        "contentSkippedRate": 0.18,
+        "depthOfEngagement": 0.82,
+        "avgWatchTime": 8700,
+        "contentDistribution": {
+          "gaming": 4,
+          "funny": 3,
+          "sports": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 5
+    },
+    {
+      "sessionId": "s034",
+      "timestamp": 1735800800000,
+      "metrics": {
+        "durationMinutes": 20.9,
+        "totalScrollEvents": 226,
+        "avgScrollVelocity": 0.053,
+        "impulsiveScrollRate": 0.66,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.76,
+        "depthOfEngagement": 0.24,
+        "avgWatchTime": 2400,
+        "contentDistribution": {
+          "politics": 9,
+          "drama": 6,
+          "sad_news": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 16
+    },
+    {
+      "sessionId": "s035",
+      "timestamp": 1735804400000,
+      "metrics": {
+        "durationMinutes": 6.8,
+        "totalScrollEvents": 64,
+        "avgScrollVelocity": 0.017,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 7,
+        "interactionRate": 0.11,
+        "contentSkippedRate": 0.20,
+        "depthOfEngagement": 0.80,
+        "avgWatchTime": 7800,
+        "contentDistribution": {
+          "funny": 3,
+          "cooking": 3,
+          "pets": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s036",
+      "timestamp": 1735808000000,
+      "metrics": {
+        "durationMinutes": 23.8,
+        "totalScrollEvents": 258,
+        "avgScrollVelocity": 0.059,
+        "impulsiveScrollRate": 0.71,
+        "interactionsCount": 1,
+        "interactionRate": 0.003,
+        "contentSkippedRate": 0.80,
+        "depthOfEngagement": 0.20,
+        "avgWatchTime": 2000,
+        "contentDistribution": {
+          "war": 11,
+          "news": 9,
+          "politics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 19
+    },
+    {
+      "sessionId": "s037",
+      "timestamp": 1735811600000,
+      "metrics": {
+        "durationMinutes": 5.3,
+        "totalScrollEvents": 49,
+        "avgScrollVelocity": 0.014,
+        "impulsiveScrollRate": 0.10,
+        "interactionsCount": 10,
+        "interactionRate": 0.20,
+        "contentSkippedRate": 0.18,
+        "depthOfEngagement": 0.82,
+        "avgWatchTime": 8600,
+        "contentDistribution": {
+          "pets": 4,
+          "funny": 3,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s038",
+      "timestamp": 1735815200000,
+      "metrics": {
+        "durationMinutes": 21.4,
+        "totalScrollEvents": 234,
+        "avgScrollVelocity": 0.054,
+        "impulsiveScrollRate": 0.67,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.77,
+        "depthOfEngagement": 0.23,
+        "avgWatchTime": 2300,
+        "contentDistribution": {
+          "economics": 9,
+          "world_events": 7,
+          "politics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 17
+    },
+    {
+      "sessionId": "s039",
+      "timestamp": 1735818800000,
+      "metrics": {
+        "durationMinutes": 7.3,
+        "totalScrollEvents": 67,
+        "avgScrollVelocity": 0.017,
+        "impulsiveScrollRate": 0.13,
+        "interactionsCount": 7,
+        "interactionRate": 0.10,
+        "contentSkippedRate": 0.21,
+        "depthOfEngagement": 0.79,
+        "avgWatchTime": 7500,
+        "contentDistribution": {
+          "funny": 4,
+          "pets": 2,
+          "cooking": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s040",
+      "timestamp": 1735822400000,
+      "metrics": {
+        "durationMinutes": 24.9,
+        "totalScrollEvents": 270,
+        "avgScrollVelocity": 0.061,
+        "impulsiveScrollRate": 0.73,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.81,
+        "depthOfEngagement": 0.19,
+        "avgWatchTime": 1900,
+        "contentDistribution": {
+          "war": 12,
+          "news": 8,
+          "politics": 7
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 20
+    },
+    {
+      "sessionId": "s041",
+      "timestamp": 1735826000000,
+      "metrics": {
+        "durationMinutes": 6.1,
+        "totalScrollEvents": 59,
+        "avgScrollVelocity": 0.016,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 9,
+        "interactionRate": 0.15,
+        "contentSkippedRate": 0.19,
+        "depthOfEngagement": 0.81,
+        "avgWatchTime": 8000,
+        "contentDistribution": {
+          "funny": 4,
+          "pets": 3,
+          "cooking": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s042",
+      "timestamp": 1735829600000,
+      "metrics": {
+        "durationMinutes": 23.1,
+        "totalScrollEvents": 245,
+        "avgScrollVelocity": 0.056,
+        "impulsiveScrollRate": 0.70,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.79,
+        "depthOfEngagement": 0.22,
+        "avgWatchTime": 2200,
+        "contentDistribution": {
+          "news": 10,
+          "economics": 7,
+          "politics": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 18
+    },
+    {
+      "sessionId": "s043",
+      "timestamp": 1735833200000,
+      "metrics": {
+        "durationMinutes": 5.4,
+        "totalScrollEvents": 50,
+        "avgScrollVelocity": 0.014,
+        "impulsiveScrollRate": 0.11,
+        "interactionsCount": 8,
+        "interactionRate": 0.16,
+        "contentSkippedRate": 0.17,
+        "depthOfEngagement": 0.83,
+        "avgWatchTime": 8800,
+        "contentDistribution": {
+          "gaming": 3,
+          "funny": 3,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s044",
+      "timestamp": 1735836800000,
+      "metrics": {
+        "durationMinutes": 22.7,
+        "totalScrollEvents": 239,
+        "avgScrollVelocity": 0.055,
+        "impulsiveScrollRate": 0.69,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.78,
+        "depthOfEngagement": 0.23,
+        "avgWatchTime": 2100,
+        "contentDistribution": {
+          "politics": 8,
+          "war": 7,
+          "sad_news": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 17
+    },
+    {
+      "sessionId": "s045",
+      "timestamp": 1735840400000,
+      "metrics": {
+        "durationMinutes": 7.1,
+        "totalScrollEvents": 68,
+        "avgScrollVelocity": 0.018,
+        "impulsiveScrollRate": 0.13,
+        "interactionsCount": 7,
+        "interactionRate": 0.10,
+        "contentSkippedRate": 0.21,
+        "depthOfEngagement": 0.78,
+        "avgWatchTime": 7600,
+        "contentDistribution": {
+          "pets": 3,
+          "funny": 3,
+          "cooking": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 7
+    },
+    {
+      "sessionId": "s046",
+      "timestamp": 1735844000000,
+      "metrics": {
+        "durationMinutes": 24.1,
+        "totalScrollEvents": 262,
+        "avgScrollVelocity": 0.058,
+        "impulsiveScrollRate": 0.72,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.81,
+        "depthOfEngagement": 0.19,
+        "avgWatchTime": 2000,
+        "contentDistribution": {
+          "news": 11,
+          "economics": 7,
+          "world_events": 6
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 19
+    },
+    {
+      "sessionId": "s047",
+      "timestamp": 1735847600000,
+      "metrics": {
+        "durationMinutes": 6.6,
+        "totalScrollEvents": 61,
+        "avgScrollVelocity": 0.016,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 8,
+        "interactionRate": 0.13,
+        "contentSkippedRate": 0.19,
+        "depthOfEngagement": 0.80,
+        "avgWatchTime": 7900,
+        "contentDistribution": {
+          "funny": 4,
+          "pets": 2,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s048",
+      "timestamp": 1735851200000,
+      "metrics": {
+        "durationMinutes": 23.4,
+        "totalScrollEvents": 248,
+        "avgScrollVelocity": 0.057,
+        "impulsiveScrollRate": 0.70,
+        "interactionsCount": 1,
+        "interactionRate": 0.004,
+        "contentSkippedRate": 0.79,
+        "depthOfEngagement": 0.22,
+        "avgWatchTime": 2150,
+        "contentDistribution": {
+          "politics": 9,
+          "economics": 7,
+          "sad_news": 5
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 18
+    },
+    {
+      "sessionId": "s049",
+      "timestamp": 1735854800000,
+      "metrics": {
+        "durationMinutes": 5.8,
+        "totalScrollEvents": 55,
+        "avgScrollVelocity": 0.015,
+        "impulsiveScrollRate": 0.12,
+        "interactionsCount": 9,
+        "interactionRate": 0.16,
+        "contentSkippedRate": 0.19,
+        "depthOfEngagement": 0.81,
+        "avgWatchTime": 8300,
+        "contentDistribution": {
+          "gaming": 3,
+          "funny": 3,
+          "travel": 2
+        }
+      },
+      "userLabelDoom": false,
+      "userEstimatedMinutes": 6
+    },
+    {
+      "sessionId": "s050",
+      "timestamp": 1735858400000,
+      "metrics": {
+        "durationMinutes": 25.2,
+        "totalScrollEvents": 278,
+        "avgScrollVelocity": 0.062,
+        "impulsiveScrollRate": 0.74,
+        "interactionsCount": 0,
+        "interactionRate": 0.0,
+        "contentSkippedRate": 0.82,
+        "depthOfEngagement": 0.18,
+        "avgWatchTime": 1850,
+        "contentDistribution": {
+          "war": 12,
+          "news": 8,
+          "politics": 7
+        }
+      },
+      "userLabelDoom": true,
+      "userEstimatedMinutes": 20
+    }
+  ]
+}
