@@ -29,9 +29,14 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import androidx.core.content.edit
 import com.example.doomscrollingdetector.MainActivity
+import com.example.doomscrollingdetector.data.model.UnlabeledSession
+import com.example.doomscrollingdetector.domain.AppPhaseManager
+import com.example.doomscrollingdetector.domain.DoomDetector
+import com.example.doomscrollingdetector.domain.DoomLevel
 import com.example.doomscrollingdetector.utils.classifyViaServer
 import com.example.doomscrollingdetector.utils.generateThresholdsViaServer
 import com.google.gson.Gson
+import java.util.UUID
 
 class TikTokEventCaptureService : AccessibilityService() {
 
@@ -39,6 +44,11 @@ class TikTokEventCaptureService : AccessibilityService() {
 
   private val handler = Handler(Looper.getMainLooper())
   private val eventRepo = EventRepository()
+
+  // ----------------------------
+  // MANAGER DELLA FASE DELL'APP
+  // ----------------------------
+  private lateinit var phaseManager: AppPhaseManager
 
   // ----------------------------
   // Variabili scroll singoli
@@ -87,6 +97,14 @@ class TikTokEventCaptureService : AccessibilityService() {
   private lateinit var sessionRepository: SessionRepository
   private lateinit var thresholdRepository: ThresholdRepository
 
+  // ----------------------------
+  // Detection variables
+  // ----------------------------
+  private var realtimeJob: Job? = null
+  private var lastAlertTs = 0L
+  private val REALTIME_INTERVAL_MS = 30_000L
+  private val ALERT_COOLDOWN_MS = 5 * 60_000L
+
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -94,9 +112,10 @@ class TikTokEventCaptureService : AccessibilityService() {
     labelingScheduler = LabelingScheduler(this)
     sessionRepository = SessionRepository(this)
     thresholdRepository = ThresholdRepository(this)
+    phaseManager = AppPhaseManager(this)
 
     Log.i(TAG, "Service connected ✅")
-    //Log.i(TAG, "TODAY THRESHOLDS" + thresholdRepository.loadThresholds().toString())
+    Log.i(TAG, "Current phase: ${phaseManager.currentPhase()}")
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
@@ -161,9 +180,14 @@ class TikTokEventCaptureService : AccessibilityService() {
 
       Log.i(TAG, "🚀 Scroll SESSION START")
 
-      checkAndRunDailyThresholdUpdate()
+      val phase = phaseManager.currentPhase()
       startScreenshotRoutine()
       startSessionEndWatcher()
+      if (phase == AppPhaseManager.Phase.DETECTION) {
+        startRealtimeDetection()
+        ensureInitialThresholdsComputedIfNeeded()
+        checkAndRunDailyThresholdUpdate()
+      }
     }
 
     lastScrollTime = timestamp
@@ -256,6 +280,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   private fun endScrollSession() {
     isSessionActive = false
     stopScreenshotRoutine()
+    stopRealtimeDetection()
 
     val sessionEnd = lastScrollTime
     val sessionStart = sessionStartTime
@@ -277,10 +302,24 @@ class TikTokEventCaptureService : AccessibilityService() {
     Log.i(TAG, "📊 FINAL SESSION METRICS:\n$metrics")
     labelingScheduler.onSessionFinished()
 
-    if (labelingScheduler.shouldAskLabel()) {
-      showFeedbackOverlay(metrics)
-      labelingScheduler.onLabelAsked()
+    //Feedback utente in fase di warmup
+    val phase = phaseManager.currentPhase()
+    if (phase == AppPhaseManager.Phase.WARMUP) {
+      labelingScheduler.onSessionFinished()
+      if (labelingScheduler.shouldAskLabel()) {
+        showFeedbackOverlay(metrics)
+        labelingScheduler.onLabelAsked()
+      }
     }
+
+    //salvo la session unlabeled - OGNI FASE
+    sessionRepository.saveSessionGeneric(
+      UnlabeledSession(
+        sessionId = UUID.randomUUID().toString(),
+        timestamp = System.currentTimeMillis(),
+        metrics = metrics
+      )
+    )
 
     eventRepo.clear()
     sessionEndRunnable = null
@@ -389,31 +428,108 @@ class TikTokEventCaptureService : AccessibilityService() {
   }
 
   private fun checkAndRunDailyThresholdUpdate() {
-    val repo = SessionRepository(this)
+    if (phaseManager.currentPhase() != AppPhaseManager.Phase.DETECTION) return
 
-    val todayStart = System.currentTimeMillis().let {
-      it - (it % (24 * 60 * 60 * 1000))
-    }
+    val todayStart = System.currentTimeMillis().let { it - (it % (24 * 60 * 60 * 1000)) }
     val prefs = getSharedPreferences("daily_update", MODE_PRIVATE)
-
     val lastUpdate = prefs.getLong("last_update", 0)
 
-    // Se l'ultimo update NON è oggi → trigger update
     if (lastUpdate < todayStart) {
-      val yesterdaySessions = repo.loadYesterdaySessions()
 
-      if (yesterdaySessions.isNotEmpty()) {
-        Log.i(TAG, "📨 Inviando sessioni di ieri al server per aggiornamento soglie…")
+      val yesterdayJson = sessionRepository.getYesterdayGenericSessionsAsJson()
 
-        CoroutineScope(Dispatchers.IO).launch {
-          val result = updateThresholdsViaServer(yesterdaySessions.toString())
-          thresholdRepository.saveThresholds(result)
-        }
-
-        prefs.edit() { putLong("last_update", System.currentTimeMillis()) }
-      } else {
+      // quick check per non mandare roba vuota
+      if (yesterdayJson.contains("\"sessions\":[]")) {
         Log.i(TAG, "ℹ️ Nessuna sessione ieri → nessun update richiesto")
+        prefs.edit { putLong("last_update", System.currentTimeMillis()) } // evita loop
+        return
+      }
+
+      Log.i(TAG, "📨 Inviando sessioni (generic) di ieri per update soglie…")
+
+      CoroutineScope(Dispatchers.IO).launch {
+        val result = updateThresholdsViaServer(yesterdayJson)
+        thresholdRepository.saveThresholds(result)
+        prefs.edit { putLong("last_update", System.currentTimeMillis()) }
       }
     }
   }
+
+
+  private fun ensureInitialThresholdsComputedIfNeeded() {
+    val prefs = getSharedPreferences("thresholds_bootstrap", MODE_PRIVATE)
+    val done = prefs.getBoolean("initial_done", false)
+    if (done) return
+
+    val dataset = sessionRepository.loadAllSessions() // labeled sessions
+    if (dataset.isEmpty()) {
+      Log.w(TAG, "⚠️ Warmup ended but no labeled dataset found. Skipping compute.")
+      return
+    }
+
+    val bodyJson = Gson().toJson(mapOf("sessions" to dataset))
+
+    CoroutineScope(Dispatchers.IO).launch {
+      val result = generateThresholdsViaServer(bodyJson) // /thresholds/compute
+      thresholdRepository.saveThresholds(result)
+      prefs.edit() { putBoolean("initial_done", true) }
+      Log.i(TAG, "✅ Initial thresholds computed and saved")
+    }
+  }
+
+  // ----------------------------
+  // DETECTION
+  // ----------------------------
+  private fun startRealtimeDetection() {
+    if (phaseManager.currentPhase() != AppPhaseManager.Phase.DETECTION) return
+    if (thresholdRepository.loadThresholdsObj() == null) {
+      Log.w(TAG, "⚠️ No thresholds yet → realtime detection skipped")
+      return
+    }
+
+    realtimeJob?.cancel()
+    realtimeJob = CoroutineScope(Dispatchers.IO).launch {
+      while (isSessionActive) {
+        delay(REALTIME_INTERVAL_MS)
+        runRealtimeCheck()
+      }
+    }
+  }
+
+  private fun stopRealtimeDetection() {
+    realtimeJob?.cancel()
+    realtimeJob = null
+  }
+
+  private fun runRealtimeCheck() {
+    val now = System.currentTimeMillis()
+
+    val thresholds = thresholdRepository.loadThresholdsObj() ?: return
+
+    val metricsSoFar = MetricsAggregator.aggregate(
+      scrollEvents = eventRepo.getScrollEvents(),
+      interactions = eventRepo.getInteractionEvents(),
+      sessionStart = sessionStartTime,
+      sessionEnd = now,
+      videoWatchTimes = eventRepo.getWatchTimes(),
+      contentTypes = eventRepo.getContentTypeEvents()
+    )
+
+    val decision = DoomDetector.evaluateSession(metricsSoFar, thresholds)
+
+    // gate anti-spam
+    val canAlert = (now - lastAlertTs) > ALERT_COOLDOWN_MS
+
+    if (decision.level == DoomLevel.DOOM && canAlert) {
+      lastAlertTs = now
+      Log.i(TAG, "🚨 REALTIME DOOM detected: ${decision.triggeredSignals}")
+
+      //TODO - mostra overlay o notifica
+      //showDoomOverlay(metricsSoFar, decision.triggeredSignals)
+    } else if (decision.level == DoomLevel.WARNING) {
+      Log.i(TAG, "⚠️ REALTIME warning (time exceeded, no secondary triggers)")
+      // opzionale: soft warning (ma NON ogni 30s)
+    }
+  }
+
 }

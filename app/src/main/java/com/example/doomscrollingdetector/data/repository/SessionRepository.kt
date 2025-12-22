@@ -7,6 +7,7 @@ import com.example.doomscrollingdetector.data.model.LabeledSession
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import androidx.core.content.edit
+import com.example.doomscrollingdetector.data.model.UnlabeledSession
 import com.example.logtest.utils.toJson
 import java.io.File
 
@@ -25,9 +26,40 @@ class SessionRepository(context: Context) {
     Log.i(TAG, "ALL LABELED SESSION: ${loadAllSessions().toJson()}")
   }
 
+  fun saveSessionGeneric(session: UnlabeledSession) {
+    val all = loadAllSessionsGeneric().toMutableList()
+    all.add(session)
+    prefs.edit() {
+      putString("generic_sessions_json", gson.toJson(all))
+    }
+    Log.i(TAG, "GENERIC SESSION: $session")
+    Log.i(TAG, "ALL GENERIC SESSION: ${loadAllSessionsGeneric().toJson()}")
+  }
+
+  fun loadYesterdayGenericSessions(): List<UnlabeledSession> {
+    val now = System.currentTimeMillis()
+    val todayStart = now - (now % (24 * 60 * 60 * 1000))
+    val yesterdayStart = todayStart - 24 * 60 * 60 * 1000
+
+    return loadAllSessionsGeneric().filter {
+      it.timestamp in yesterdayStart until todayStart
+    }
+  }
+
+  fun getYesterdayGenericSessionsAsJson(): String {
+    val sessions = loadYesterdayGenericSessions()
+    return gson.toJson(mapOf("sessions" to sessions))
+  }
+
   fun loadAllSessions(): List<LabeledSession> {
     val json = prefs.getString("sessions_json", "[]")
     val type = object : TypeToken<List<LabeledSession>>() {}.type
+    return gson.fromJson(json, type)
+  }
+
+  fun loadAllSessionsGeneric(): List<UnlabeledSession> {
+    val json = prefs.getString("generic_sessions_json", "[]")
+    val type = object : TypeToken<List<UnlabeledSession>>() {}.type
     return gson.fromJson(json, type)
   }
 
