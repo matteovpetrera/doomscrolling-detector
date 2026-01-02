@@ -1,62 +1,36 @@
+// MainActivity.kt
 package com.example.doomscrollingdetector
 
+import android.content.Intent
 import android.os.Bundle
-import android.util.Log
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.setPadding
-import com.example.doomscrollingdetector.data.repository.ThresholdRepository
-import com.example.doomscrollingdetector.utils.generateThresholdsViaServer
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.core.net.toUri
+import com.example.doomscrollingdetector.ui.components.AppRoot
 
-class MainActivity : AppCompatActivity() {
-
+class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
-    val layout = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(40)
+    // overlay permission (utile per warning / feedback overlay)
+    if (!Settings.canDrawOverlays(this)) {
+      startActivity(
+        Intent(
+          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+          "package:$packageName".toUri()
+        )
+      )
     }
 
-    val title = TextView(this).apply {
-      text = "TikTokLogger is running.\nEvents will be logged automatically."
-      textSize = 18f
-    }
-
-    val button = Button(this).apply {
-      text = "Generate Thresholds (TEST)"
-      setOnClickListener {
-        generateThresholdsTest()
+    setContent {
+      MaterialTheme {
+        Surface {
+          AppRoot()
+        }
       }
     }
-
-    layout.addView(title)
-    layout.addView(button)
-
-    setContentView(layout)
-  }
-
-  private fun generateThresholdsTest() {
-    val datasetJson = loadTestDatasetFromAssets()
-    CoroutineScope(Dispatchers.IO).launch {
-      val result = generateThresholdsViaServer(datasetJson)
-
-      ThresholdRepository(this@MainActivity).saveThresholds(result)
-
-      runOnUiThread {
-        println("🔥 Thresholds salvate: $result")
-      }
-    }
-  }
-
-  private fun loadTestDatasetFromAssets(): String {
-    return assets.open("dataset_test.json")
-      .bufferedReader()
-      .use { it.readText() }
   }
 }

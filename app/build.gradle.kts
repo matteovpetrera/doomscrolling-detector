@@ -42,6 +42,7 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.appcompat)
   implementation(libs.material)
+  implementation(libs.androidx.lifecycle.viewmodel.compose.android)
   testImplementation(libs.junit)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.espresso.core)
@@ -59,4 +60,9 @@ dependencies {
   debugImplementation(libs.androidx.ui.tooling)
   implementation(libs.androidx.core.ktx.v1120)
 
+  implementation(libs.androidx.material.icons.extended)
+  implementation(platform("androidx.compose:compose-bom:2024.02.01"))
+  implementation("androidx.compose.ui:ui")
+  implementation("androidx.compose.material3:material3")
+  implementation("androidx.activity:activity-compose:1.9.0")
 }

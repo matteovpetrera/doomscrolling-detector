@@ -37,6 +37,9 @@ import com.example.doomscrollingdetector.utils.classifyViaServer
 import com.example.doomscrollingdetector.utils.generateThresholdsViaServer
 import com.google.gson.Gson
 import java.util.UUID
+import com.example.doomscrollingdetector.data.model.DoomSessionSummary
+import com.example.doomscrollingdetector.data.repository.InsightsRepository
+
 
 class TikTokEventCaptureService : AccessibilityService() {
 
@@ -524,7 +527,24 @@ class TikTokEventCaptureService : AccessibilityService() {
       lastAlertTs = now
       Log.i(TAG, "🚨 REALTIME DOOM detected: ${decision.triggeredSignals}")
 
-      //TODO - mostra overlay o notifica
+      // salva snapshot per Insights
+      val repo = InsightsRepository(this)
+      val prev = repo.loadLastDoomSession()?.timeSeriesMinutes.orEmpty().toMutableList()
+
+      // aggiorno la serie con minuti attuali (così il grafico ha forma)
+      val minutesNow = ((now - sessionStartTime) / 60000f).coerceAtLeast(0f)
+      val newSeries = (prev + minutesNow).distinct().takeLast(50)
+
+      repo.saveDoomSession(
+        DoomSessionSummary(
+          timestamp = now,
+          metrics = metricsSoFar,
+          triggeredSignals = decision.triggeredSignals,
+          timeSeriesMinutes = newSeries
+        )
+      )
+
+      // TODO: mostra overlay/notifica
       //showDoomOverlay(metricsSoFar, decision.triggeredSignals)
     } else if (decision.level == DoomLevel.WARNING) {
       Log.i(TAG, "⚠️ REALTIME warning (time exceeded, no secondary triggers)")

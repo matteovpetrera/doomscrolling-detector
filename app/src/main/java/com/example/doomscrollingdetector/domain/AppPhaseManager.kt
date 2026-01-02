@@ -38,5 +38,11 @@ class AppPhaseManager(context: Context) {
     return phase
   }
 
+  fun daysLeft(): Int {
+    val start = prefs.getLong(KEY_START_TS, 0L)
+    val elapsed = (System.currentTimeMillis() - start) / (24L * 60 * 60 * 1000)
+    return (WARMUP_DAYS - elapsed).coerceAtLeast(0).toInt()
+  }
+
   enum class Phase { WARMUP, DETECTION }
 }
