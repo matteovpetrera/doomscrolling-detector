@@ -24,6 +24,11 @@ app.post("/thresholds/compute", computeThresholds);
 // AGGIORNAMENTO GIORNALIERO
 app.post("/thresholds/update", updateThresholdsController);
 
-app.listen(8080, "0.0.0.0", () => {
-  console.log("Server running on 0.0.0.0:8080");
+//CONTROLLO SERVER ONLINE
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Server listening on port", PORT);
 });
