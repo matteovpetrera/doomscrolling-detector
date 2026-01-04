@@ -1,5 +1,7 @@
 package com.example.doomscrollingdetector.ui.components
 
+import NotificationsScreen
+import NotificationsVmFactory
 import SettingsScreen
 import SettingsViewModel
 import android.view.View
@@ -15,12 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.doomscrollingdetector.data.repository.DashboardRepository
 import com.example.doomscrollingdetector.domain.AppPhaseManager
 import com.example.doomscrollingdetector.pages.DashboardDetection
 import com.example.doomscrollingdetector.pages.DashboardWarmup
 import com.example.doomscrollingdetector.ui.screens.InsightsScreen
 import com.example.doomscrollingdetector.data.repository.InsightsRepository
+import com.example.doomscrollingdetector.data.viewmodel.NotificationsViewModel
 import com.example.doomscrollingdetector.data.viewmodel.SettingsViewModelFactory
 import com.example.doomscrollingdetector.data.viewmodel.ThresholdsViewModel
 import com.example.doomscrollingdetector.data.viewmodel.ThresholdsViewModelFactory
@@ -28,8 +32,15 @@ import com.example.doomscrollingdetector.utils.DashboardUiState
 
 private enum class Tab { DASHBOARD, INSIGHTS, NOTIFICATIONS, SETTINGS }
 
+private fun tabFromString(value: String?): Tab = when (value) {
+  "INSIGHTS" -> Tab.INSIGHTS
+  "NOTIFICATIONS" -> Tab.NOTIFICATIONS
+  "SETTINGS" -> Tab.SETTINGS
+  else -> Tab.DASHBOARD
+}
+
 @Composable
-fun AppRoot() {
+fun AppRoot(initialTab: String? = null) {
   val ctx = LocalContext.current
   val phaseManager = remember { AppPhaseManager(ctx) }
   val phase = phaseManager.currentPhase()
@@ -41,15 +52,23 @@ fun AppRoot() {
   val settingsViewModel = remember(owner) {
     ViewModelProvider(owner, SettingsViewModelFactory(ctx))[SettingsViewModel::class.java]
   }
+  val notificationsVm: NotificationsViewModel = viewModel(
+    factory = NotificationsVmFactory(ctx)
+  )
 
 
-  var tab by remember { mutableStateOf(Tab.DASHBOARD) }
+  var tab by remember { mutableStateOf(tabFromString(initialTab)) }
 
   val insightsEnabled = (phase == AppPhaseManager.Phase.DETECTION)
 
   // se sei in warmup e per qualche motivo vai su Insights, riportati su Dashboard
   LaunchedEffect(phase) {
     if (!insightsEnabled && tab == Tab.INSIGHTS) tab = Tab.DASHBOARD
+  }
+
+  LaunchedEffect(initialTab) {
+    val target = tabFromString(initialTab)
+    if (target != Tab.DASHBOARD) tab = target
   }
 
   val dashboardState by produceState<DashboardUiState?>(initialValue = null, phase) {
@@ -110,10 +129,7 @@ fun AppRoot() {
         )
       }
 
-      Tab.NOTIFICATIONS -> {
-        // TODO
-        BoxPlaceholder("Notifications", modifier)
-      }
+      Tab.NOTIFICATIONS -> { NotificationsScreen(vm = notificationsVm) }
 
       Tab.SETTINGS -> { SettingsScreen(
         thresholdViewModel = thresholdsViewModel,
@@ -121,9 +137,4 @@ fun AppRoot() {
       ) }
     }
   }
-}
-
-@Composable
-private fun BoxPlaceholder(title: String, modifier: Modifier) {
-  Text(text = title, modifier = modifier)
 }

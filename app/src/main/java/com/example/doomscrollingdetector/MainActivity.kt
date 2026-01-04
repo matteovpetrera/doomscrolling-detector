@@ -15,6 +15,8 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
+    val initialTab = intent?.getStringExtra("open_tab")
+
     // overlay permission (utile per warning / feedback overlay)
     if (!Settings.canDrawOverlays(this)) {
       startActivity(
@@ -28,9 +30,14 @@ class MainActivity : ComponentActivity() {
     setContent {
       MaterialTheme {
         Surface {
-          AppRoot()
+          AppRoot(initialTab = initialTab)
         }
       }
     }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
   }
 }

@@ -1,6 +1,8 @@
 package com.example.doomscrollingdetector.services
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
@@ -10,6 +12,7 @@ import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 import com.example.doomscrollingdetector.data.model.ContentTypeEvent
 import com.example.doomscrollingdetector.data.model.InteractionEvent
@@ -24,11 +27,8 @@ import com.example.doomscrollingdetector.domain.MetricsAggregator
 import com.example.doomscrollingdetector.ui.components.FeedbackOverlayService
 import com.example.doomscrollingdetector.utils.updateThresholdsViaServer
 import kotlinx.coroutines.*
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import androidx.core.content.edit
-import com.example.doomscrollingdetector.MainActivity
 import com.example.doomscrollingdetector.data.model.UnlabeledSession
 import com.example.doomscrollingdetector.domain.AppPhaseManager
 import com.example.doomscrollingdetector.domain.DoomDetector
@@ -39,6 +39,7 @@ import com.google.gson.Gson
 import java.util.UUID
 import com.example.doomscrollingdetector.data.model.DoomSessionSummary
 import com.example.doomscrollingdetector.data.repository.InsightsRepository
+import com.example.doomscrollingdetector.ui.components.DoomOverlayService
 
 
 class TikTokEventCaptureService : AccessibilityService() {
@@ -108,6 +109,9 @@ class TikTokEventCaptureService : AccessibilityService() {
   private val REALTIME_INTERVAL_MS = 30_000L
   private val ALERT_COOLDOWN_MS = 5 * 60_000L
 
+  //SCOPE
+  private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -119,6 +123,11 @@ class TikTokEventCaptureService : AccessibilityService() {
 
     Log.i(TAG, "Service connected ✅")
     Log.i(TAG, "Current phase: ${phaseManager.currentPhase()}")
+  }
+
+  override fun onDestroy() {
+    serviceScope.cancel()
+    super.onDestroy()
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
@@ -149,10 +158,10 @@ class TikTokEventCaptureService : AccessibilityService() {
     if (diff in 50..DOUBLE_TAP_THRESHOLD_MS) {
       Log.i(TAG, "Detected DOUBLE TAP (LIKE)")
       eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.LIKE))
-    }else if (!viewId.contains("mf", ignoreCase = true) && !viewId.contains("long_press_layout", ignoreCase = true)){
+    }else if (!viewId.contains("mk", ignoreCase = true) && !viewId.contains("long_press_layout", ignoreCase = true)){
       Log.i(TAG, "General Video Interaction on: $viewId")
       eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.GENERAL))
-    }else if (viewId.contains("mf", ignoreCase = true)){
+    }else if (viewId.contains("mk", ignoreCase = true)){
       Log.i(TAG, "Switch Tab: $viewId")
       //termino la sessione di scroll
       if(isSessionActive){
@@ -430,6 +439,25 @@ class TikTokEventCaptureService : AccessibilityService() {
     startService(intent)
   }
 
+  private fun showDoomOverlay(metrics: SessionMetrics, triggeredSignals: List<String>) {
+    if (!android.provider.Settings.canDrawOverlays(this)) {
+      Log.w(TAG, "Overlay permission not granted, cannot show doom overlay UI")
+      return
+    }
+
+    val minutes = ((System.currentTimeMillis() - sessionStartTime) / 60000f).toInt().coerceAtLeast(1)
+
+    val intent = Intent(this, DoomOverlayService::class.java).apply {
+      putExtra("minutesScrolled", minutes)
+      putStringArrayListExtra("triggeredSignals", ArrayList(triggeredSignals))
+      // se ti serve anche metrics:
+      putExtra("sessionMetrics", metrics)
+    }
+
+    startService(intent)
+  }
+
+
   private fun checkAndRunDailyThresholdUpdate() {
     if (phaseManager.currentPhase() != AppPhaseManager.Phase.DETECTION) return
 
@@ -504,6 +532,7 @@ class TikTokEventCaptureService : AccessibilityService() {
     realtimeJob = null
   }
 
+  @SuppressLint("MissingPermission")
   private fun runRealtimeCheck() {
     val now = System.currentTimeMillis()
 
@@ -543,6 +572,12 @@ class TikTokEventCaptureService : AccessibilityService() {
           timeSeriesMinutes = newSeries
         )
       )
+
+      //NOTIFICA RISCHIO ALTO
+      val notifService = NotificationsServiceProvider.get(this)
+      serviceScope.launch {
+        notifService.notifyRiskHigh()
+      }
 
       // TODO: mostra overlay/notifica
       //showDoomOverlay(metricsSoFar, decision.triggeredSignals)
