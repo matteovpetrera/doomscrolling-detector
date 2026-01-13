@@ -193,7 +193,7 @@ class TikTokEventCaptureService : AccessibilityService() {
       Log.i(TAG, "🚀 Scroll SESSION START")
 
       val phase = phaseManager.currentPhase()
-      startScreenshotRoutine()
+      //startScreenshotRoutine()
       startSessionEndWatcher()
       if (phase == AppPhaseManager.Phase.DETECTION) {
         startRealtimeDetection()
@@ -558,18 +558,16 @@ class TikTokEventCaptureService : AccessibilityService() {
 
       // salva snapshot per Insights
       val repo = InsightsRepository(this)
-      val prev = repo.loadLastDoomSession()?.timeSeriesMinutes.orEmpty().toMutableList()
 
-      // aggiorno la serie con minuti attuali (così il grafico ha forma)
-      val minutesNow = ((now - sessionStartTime) / 60000f).coerceAtLeast(0f)
-      val newSeries = (prev + minutesNow).distinct().takeLast(50)
+      val watchTimes = eventRepo.getWatchTimes()
 
       repo.saveDoomSession(
         DoomSessionSummary(
           timestamp = now,
           metrics = metricsSoFar,
           triggeredSignals = decision.triggeredSignals,
-          timeSeriesMinutes = newSeries
+          watchTimes = watchTimes,
+          samplePeriodMs = REALTIME_INTERVAL_MS
         )
       )
 
@@ -580,7 +578,7 @@ class TikTokEventCaptureService : AccessibilityService() {
       }
 
       // TODO: mostra overlay/notifica
-      //showDoomOverlay(metricsSoFar, decision.triggeredSignals)
+      showDoomOverlay(metricsSoFar, decision.triggeredSignals)
     } else if (decision.level == DoomLevel.WARNING) {
       Log.i(TAG, "⚠️ REALTIME warning (time exceeded, no secondary triggers)")
       // opzionale: soft warning (ma NON ogni 30s)

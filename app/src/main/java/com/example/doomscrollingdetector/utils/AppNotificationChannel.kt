@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.example.doomscrollingdetector.R
 
 object AppNotificationChannels {
   const val DETECTION = "detection_channel"
@@ -35,7 +36,7 @@ class NotificationSender(private val ctx: Context) {
     AppNotificationChannels.ensureCreated(ctx)
 
     val notification = NotificationCompat.Builder(ctx, AppNotificationChannels.DETECTION)
-//      .setSmallIcon(R.drawable.ic_stat_name) // icona
+      .setSmallIcon(R.drawable.ic_notification) // icona
       .setContentTitle(title)
       .setContentText(text)
       .setAutoCancel(true)

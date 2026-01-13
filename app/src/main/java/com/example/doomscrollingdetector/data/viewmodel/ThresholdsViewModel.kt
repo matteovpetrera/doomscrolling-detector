@@ -24,7 +24,7 @@ class ThresholdsViewModel(
 
   fun updateSessionLimit(minutes: Int) {
     val current = _thresholds.value ?: return
-    val updated = current.copy(maxAvgWatchTime = minutes.toDouble())
+    val updated = current.copy(minSessionDuration = minutes.toDouble())
 
     repository.saveThresholds(Gson().toJson(updated))
     _thresholds.value = updated

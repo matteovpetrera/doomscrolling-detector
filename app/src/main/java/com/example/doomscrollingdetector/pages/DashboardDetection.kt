@@ -1,5 +1,6 @@
 package com.example.doomscrollingdetector.pages
 
+import SettingsViewModel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,8 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -22,12 +25,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.doomscrollingdetector.utils.DashboardUiState
 import kotlin.math.max
+import kotlin.math.round
 
 @Composable
 fun DashboardDetection(
   state: DashboardUiState,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  settingsViewModel: SettingsViewModel
 ) {
+
+  val dailyLimit by settingsViewModel.dailyLimitMinutes.collectAsState()
+
   Scaffold(
     bottomBar = { DashboardBottomBar() }
   ) { padding ->
@@ -58,7 +66,7 @@ fun DashboardDetection(
         doomPercent = state.doomPercent,
         avgDoomMinutes = state.avgDailyDoomMinutes,
         doomThresholdMinutes = state.doomThresholdMinutes,
-        sessionLimitMinutes = state.sessionLimitMinutes
+        dailyLimitMinutes = dailyLimit
       )
     }
   }
@@ -101,7 +109,7 @@ private fun DoomCard(
   doomPercent: Int,
   avgDoomMinutes: Int,
   doomThresholdMinutes: Number,
-  sessionLimitMinutes: Int?
+  dailyLimitMinutes: Int?
 ) {
   ElevatedCard(
     shape = RoundedCornerShape(18.dp),
@@ -146,14 +154,14 @@ private fun DoomCard(
 
       InfoRow(
         label = "Doomscrolling threshold",
-        value = "${doomThresholdMinutes}m"
+        value = "${round(doomThresholdMinutes.toDouble())}m"
       )
 
       Spacer(Modifier.height(10.dp))
 
       InfoRow(
-        label = "Session limit",
-        value = sessionLimitMinutes?.let { "${it}m" } ?: "—"
+        label = "Daily limit",
+        value = dailyLimitMinutes?.let { "${it / 60}h ${it % 60}m" } ?: "—"
       )
     }
   }

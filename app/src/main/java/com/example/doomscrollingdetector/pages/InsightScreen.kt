@@ -88,31 +88,73 @@ private fun EmptyInsightsCard() {
   }
 }
 
+data class ChartPoint(
+  val x: Float,   // tempo (minuti dall'inizio)
+  val y: Float    // velocità di scroll
+)
+
 @Composable
 private fun ScrollingTimeCard(data: DoomSessionSummary) {
   val totalMin = data.metrics.durationMinutes
   val totalText = formatMinutesSeconds(totalMin)
 
+  val watchTimes = data.watchTimes
+  val periodMs = data.samplePeriodMs.coerceAtLeast(1L)
+
+  val points: List<ChartPoint> = remember(watchTimes, periodMs, totalMin) {
+    if (watchTimes.isEmpty()) {
+      // fallback: nessun watch time -> linea piatta a 0 fino a fine sessione
+      listOf(
+        ChartPoint(0f, 0f),
+        ChartPoint(totalMin.toFloat(), 0f)
+      )
+    } else {
+      watchTimes.mapIndexed { i, wt ->
+        val xMinutes = (i * periodMs) / 60000f
+        val ySeconds = (wt.coerceAtLeast(0L) / 1000f)
+        ChartPoint(xMinutes, ySeconds)
+      }.let { built ->
+        // opzionale: assicurati che parta da (0,0)
+        if (built.first().x > 0f) listOf(ChartPoint(0f, 0f)) + built else built
+      }
+    }
+  }
+
   Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp)) {
-      Text("Scrolling time", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+      Text(
+        "Scrolling time",
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold
+      )
       Spacer(Modifier.height(6.dp))
       Text(totalText, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
       Spacer(Modifier.height(12.dp))
-      AreaLineChart(
-        points = if (data.timeSeriesMinutes.isNotEmpty()) data.timeSeriesMinutes else listOf(0f, totalMin.toFloat()),
+
+      // grafico: X = minuti sessione, Y = watch time cumulato (secondi)
+      AreaLineChartXY(
+        points = points,
         modifier = Modifier
           .fillMaxWidth()
           .height(140.dp)
       )
+
       Spacer(Modifier.height(6.dp))
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("00:00", color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.labelMedium)
         Text(totalText, color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.labelMedium)
       }
+      Spacer(Modifier.height(6.dp))
+      Text(
+        "The chart shows time spent on each video during the session",
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Light
+      )
     }
   }
 }
+
+
 
 @Composable
 private fun SessionOverviewCard(data: DoomSessionSummary) {
@@ -177,13 +219,13 @@ private fun DigitalWellbeingCard() {
       Text("Digital Wellbeing in TikTok", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
       Spacer(Modifier.height(8.dp))
       Text(
-        "Puoi usare le funzioni native di TikTok per limitare tempo e notifiche.",
+        "You can use TikTok's native functions in order to limit usage and notifications.",
         color = MaterialTheme.colorScheme.outline
       )
       Spacer(Modifier.height(10.dp))
       Text("How to do it?", fontWeight = FontWeight.SemiBold)
       Spacer(Modifier.height(6.dp))
-      Text("Apri TikTok → Settings → Time and wellbeing → Screen time")
+      Text("Open TikTok → Settings → Time and wellbeing → Screen time")
     }
   }
 }
@@ -206,13 +248,21 @@ private fun DetailRow(left: String, right: String) {
 }
 
 @Composable
-private fun AreaLineChart(points: List<Float>, modifier: Modifier = Modifier) {
+private fun AreaLineChartXY(points: List<ChartPoint>, modifier: Modifier = Modifier) {
   val primary = MaterialTheme.colorScheme.primary
   val outlineVariant = MaterialTheme.colorScheme.outlineVariant
   val fillAlpha = 0.12f
 
-  val safePoints = if (points.size >= 2) points else listOf(0f, points.firstOrNull() ?: 0f)
-  val maxVal = max(1f, safePoints.maxOrNull() ?: 1f)
+  val safePoints = when {
+    points.size >= 2 -> points
+    points.size == 1 -> listOf(ChartPoint(points[0].x - 1f, points[0].y), points[0])
+    else -> listOf(ChartPoint(0f, 0f), ChartPoint(1f, 0f))
+  }
+
+  val minX = safePoints.minOf { it.x }
+  val maxX = safePoints.maxOf { it.x }
+  val minY = safePoints.minOf { it.y }
+  val maxY = safePoints.maxOf { it.y }
 
   Canvas(modifier = modifier) {
     val w = size.width
@@ -226,17 +276,23 @@ private fun AreaLineChart(points: List<Float>, modifier: Modifier = Modifier) {
       strokeWidth = 2f
     )
 
-    val stepX = w / (safePoints.size - 1).toFloat()
+    fun mapX(x: Float): Float {
+      val denom = (maxX - minX).takeIf { it != 0f } ?: 1f
+      val ratio = ((x - minX) / denom).coerceIn(0f, 1f)
+      return w * ratio
+    }
 
     fun mapY(v: Float): Float {
-      val ratio = (v / maxVal).coerceIn(0f, 1f)
+      // se maxY==minY => linea piatta
+      val denom = (maxY - minY).takeIf { it != 0f } ?: 1f
+      val ratio = ((v - minY) / denom).coerceIn(0f, 1f)
       return h - (h * 0.85f * ratio) - (h * 0.05f)
     }
 
     val pathLine = Path()
-    safePoints.forEachIndexed { i, v ->
-      val x = i * stepX
-      val y = mapY(v)
+    safePoints.forEachIndexed { i, p ->
+      val x = mapX(p.x)
+      val y = mapY(p.y)
       if (i == 0) pathLine.moveTo(x, y) else pathLine.lineTo(x, y)
     }
 
@@ -304,27 +360,29 @@ private fun speedBucket(avgVelocity: Double): String {
 }
 
 private fun buildSuggestions(triggers: List<String>): List<String> {
-  // Se non hai trigger, dai 2 consigli generici
+  // If no triggers, provide 2 generic suggestions
   if (triggers.isEmpty()) {
     return listOf(
-      "Prova una pausa di 2 minuti (acqua / respiro) e poi decidi se continuare.",
-      "Imposta un limite di tempo giornaliero o un promemoria ogni 10 minuti."
+      "Take a 2-minute break (water or deep breaths), then decide whether to continue.",
+      "Set a daily time limit or a reminder every 10 minutes."
     )
   }
 
   val out = mutableListOf<String>()
 
   if (triggers.any { it.contains("duration", ignoreCase = true) || it.contains("time", ignoreCase = true) }) {
-    out += "Hai superato una durata lunga: prova a impostare una sessione massima (es. 10 minuti)."
+    out += "Your session lasted too long: try setting a maximum session length (e.g. 10 minutes)."
   }
   if (triggers.any { it.contains("interaction", ignoreCase = true) }) {
-    out += "Poche interazioni: quando scrolli in automatico, fermati e scegli un video da guardare davvero."
+    out += "Low interaction detected: when scrolling automatically, pause and choose a video to actually watch."
   }
   if (triggers.any { it.contains("velocity", ignoreCase = true) || it.contains("speed", ignoreCase = true) }) {
-    out += "Scroll molto rapido: prova a rallentare e fare 3 video “completi” prima di swipe."
+    out += "Very fast scrolling: try slowing down and fully watching 3 videos before swiping."
   }
   if (out.isEmpty()) {
-    out += "Prova una pausa breve e riapri solo se hai un obiettivo chiaro (es. cercare un contenuto specifico)."
+    out += "Take a short break and reopen the app only if you have a clear goal (e.g. searching for specific content)."
   }
+
   return out.take(3)
 }
+

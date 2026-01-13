@@ -20,38 +20,62 @@ class DashboardRepository(ctx: Context) {
 
     // 2) usage di oggi
     val todayStart = startOfDay(now)
-    val todaySessions = all.filter { it.timestamp in todayStart until todayStart + DAY_MS }
+    val todaySessions = all.filter { it.timestamp in todayStart until (todayStart + DAY_MS) }
     val todayUsageMinutes = todaySessions.sumOf { it.metrics.durationMinutes }
 
-    // 3) weekly usage (ultimi 7 giorni, incluso oggi)
-    val weekly = (0..6).map { d ->
+    // 3) weekly usage (ultimi 7 giorni, incluso oggi) + giorni validi
+    val weeklyDays = (0..6).map { d ->
       val dayStart = todayStart - (6 - d) * DAY_MS
-      val daySessions = all.filter { it.timestamp in dayStart until dayStart + DAY_MS }
-      daySessions.sumOf { it.metrics.durationMinutes }.roundToInt()
+      val dayEnd = dayStart + DAY_MS
+      val dayMinutes = all
+        .asSequence()
+        .filter { it.timestamp in dayStart until dayEnd }
+        .sumOf { it.metrics.durationMinutes }
+
+      DayBucket(
+        start = dayStart,
+        usageMinutes = dayMinutes
+      )
     }
 
-    // 4) doom stats (uso le sessioni doom salvate dall’InsightsRepository)
-    val last7Doom = insightsRepo.loadDoomSessionsInRange(todayStart - 6 * DAY_MS, todayStart + DAY_MS)
-    val doomMinutes7 = last7Doom.sumOf { it.metrics.durationMinutes }
-    val totalMinutes7 = weekly.sum()
+    val weeklyUsageMinutes = weeklyDays.map { it.usageMinutes.roundToInt() }
 
-    val doomPercent = if (totalMinutes7 > 0) ((doomMinutes7 / totalMinutes7) * 100.0).roundToInt() else 0
-    val avgDailyUsageMinutes = (totalMinutes7 / 7.0).roundToInt()
-    val avgDailyDoomMinutes = (doomMinutes7 / 7.0).roundToInt()
+    // Giorni "validi" = giorni con almeno 1 minuto (o almeno una sessione)
+    val validDaysCount = weeklyDays.count { it.usageMinutes > 0.0 }.coerceAtLeast(1)
+
+    // 4) doom stats (ultimi 7 giorni)
+    val rangeStart = todayStart - 6 * DAY_MS
+    val rangeEnd = todayStart + DAY_MS
+    val last7Doom = insightsRepo.loadDoomSessionsInRange(rangeStart, rangeEnd)
+
+    val doomMinutes7 = last7Doom.sumOf { it.metrics.durationMinutes }
+    val totalMinutes7 = weeklyDays.sumOf { it.usageMinutes }
+
+    val doomPercent =
+      if (totalMinutes7 > 0.0) ((doomMinutes7 / totalMinutes7) * 100.0).roundToInt() else 0
+
+    // ✅ medie corrette: divido per i giorni validi, non per 7 fisso
+    val avgDailyUsageMinutes = (totalMinutes7 / validDaysCount).roundToInt()
+    val avgDailyDoomMinutes = (doomMinutes7 / validDaysCount).roundToInt()
 
     // 5) thresholds (gate principale: maxSessionDuration -> minuti)
     val thr = thresholdRepo.loadThresholdsObj()
-    val doomThresholdMinutes = thr?.maxAvgWatchTime ?: 0
+    val doomThresholdMinutes = thr?.minSessionDuration ?: 0
 
     return DashboardUiState(
       avgDailyUsageMinutes = avgDailyUsageMinutes,
-      weeklyUsageMinutes = weekly,
+      weeklyUsageMinutes = weeklyUsageMinutes,
       doomPercent = doomPercent,
       avgDailyDoomMinutes = avgDailyDoomMinutes,
       doomThresholdMinutes = doomThresholdMinutes,
       sessionLimitMinutes = null
     )
   }
+
+  private data class DayBucket(
+    val start: Long,
+    val usageMinutes: Double
+  )
 
   private fun startOfDay(ts: Long): Long {
     val cal = Calendar.getInstance().apply { timeInMillis = ts }

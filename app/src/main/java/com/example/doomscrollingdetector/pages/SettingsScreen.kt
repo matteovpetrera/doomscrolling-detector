@@ -44,10 +44,10 @@ fun SettingsScreen(
   val thresholds by thresholdViewModel.thresholds.collectAsState()
   val dailyLimit by settingsViewModel.dailyLimitMinutes.collectAsState()
 
-  if (thresholds == null) {
-    CircularProgressIndicator()
-    return
-  }
+//  if (thresholds == null) {
+//    CircularProgressIndicator()
+//    return
+//  }
 
   Column(
     modifier = Modifier
@@ -69,10 +69,12 @@ fun SettingsScreen(
 
     Spacer(Modifier.height(16.dp))
 
-    SessionLimitCard(
-      sessionLimit = thresholds!!.maxAvgWatchTime.toInt(),
-      onValueChange = thresholdViewModel::updateSessionLimit
-    )
+    thresholds?.minSessionDuration?.let {
+      SessionLimitCard(
+        sessionLimit = it.toInt(),
+        onValueChange = thresholdViewModel::updateSessionLimit
+      )
+    }
 
     Spacer(Modifier.height(24.dp))
 
@@ -181,8 +183,8 @@ fun SessionLimitCard(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
       ) {
-        Text("Session limit", style = MaterialTheme.typography.titleMedium)
-        Text("${sessionLimit} m")
+        Text("Doomscrolling time threshold", style = MaterialTheme.typography.titleMedium)
+        Text("$sessionLimit m")
       }
 
       Spacer(Modifier.height(12.dp))

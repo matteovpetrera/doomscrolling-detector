@@ -117,7 +117,7 @@ fun AppRoot(initialTab: String? = null) {
       Tab.DASHBOARD -> {
         when (phase) {
           AppPhaseManager.Phase.WARMUP -> DashboardWarmup(phaseManager = phaseManager, modifier = modifier)
-          AppPhaseManager.Phase.DETECTION -> dashboardState?.let { DashboardDetection(state = it, modifier = modifier) }
+          AppPhaseManager.Phase.DETECTION -> dashboardState?.let { DashboardDetection(state = it, modifier = modifier, settingsViewModel = settingsViewModel) }
         }
       }
 

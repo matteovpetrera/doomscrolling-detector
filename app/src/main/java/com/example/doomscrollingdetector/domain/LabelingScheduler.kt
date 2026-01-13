@@ -13,7 +13,7 @@ class LabelingScheduler(context: Context) {
     private const val LAST_LABEL_DAY = "last_label_day"
     private const val DAILY_LABEL_COUNT = "daily_label_count"
 
-    private const val DAILY_LIMIT = 3                // max 3 overlay al giorno
+    private const val DAILY_LIMIT = 7                 // max 7 overlay al giorno
     private const val MIN_SESSIONS_BEFORE_ASK = 3    // prima possibilità dopo 3 sessioni
     private const val ASK_PROBABILITY = 0.25f        // 25% probabilità
   }
