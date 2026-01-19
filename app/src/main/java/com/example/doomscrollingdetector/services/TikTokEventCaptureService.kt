@@ -40,6 +40,7 @@ import java.util.UUID
 import com.example.doomscrollingdetector.data.model.DoomSessionSummary
 import com.example.doomscrollingdetector.data.model.LabeledSession
 import com.example.doomscrollingdetector.data.repository.InsightsRepository
+import com.example.doomscrollingdetector.domain.TikTokUsageEventsPoller
 import com.example.doomscrollingdetector.ui.components.DoomOverlayService
 import com.example.logtest.utils.computeFallbackThresholdsFromDataset
 import com.example.logtest.utils.parseAndValidateThresholdsOrThrow
@@ -84,7 +85,6 @@ class TikTokEventCaptureService : AccessibilityService() {
   private var lastScrollTime = 0L
   private var isSessionActive = false
   private var sessionEndRunnable: Runnable? = null
-  private val SESSION_IDLE_TIMEOUT_MS = 20000L // 20 secondi
 
   // ----------------------------
   // Interazioni (click)
@@ -115,6 +115,12 @@ class TikTokEventCaptureService : AccessibilityService() {
   //SCOPE
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+  // ----------------------------
+  // USAGE EVENTS POLLING variables
+  // ----------------------------
+  private var usagePoller: TikTokUsageEventsPoller? = null
+  private var sessionEndTsOverride: Long? = null
+
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -124,13 +130,51 @@ class TikTokEventCaptureService : AccessibilityService() {
     thresholdRepository = ThresholdRepository(this)
     phaseManager = AppPhaseManager(this)
 
+    usagePoller = TikTokUsageEventsPoller(
+      ctx = this,
+      scope = serviceScope,
+      onTikTokForeground = { ts -> onTikTokOpened(ts) },
+      onTikTokBackground = { ts -> onTikTokClosed(ts) }
+    ).also { it.start() }
+
     Log.i(TAG, "Service connected ✅")
     Log.i(TAG, "Current phase: ${phaseManager.currentPhase()}")
   }
 
   override fun onDestroy() {
+    usagePoller?.stop()
     serviceScope.cancel()
     super.onDestroy()
+  }
+
+  private fun onTikTokOpened(ts: Long) {
+    // se già in sessione, ignora
+    if (isSessionActive) return
+
+    isSessionActive = true
+    sessionStartTime = ts
+    lastScrollTime = ts
+    sessionEndTsOverride = null
+
+    Log.i(TAG, "🚀 TikTok SESSION START (foreground)")
+
+    val phase = phaseManager.currentPhase()
+    if (phase == AppPhaseManager.Phase.DETECTION) {
+      startRealtimeDetection()
+      ensureInitialThresholdsComputedIfNeeded()
+      checkAndRunDailyThresholdUpdate()
+    }
+
+    //TODO rimuovere commento per production -> in fase testing non necessario fare chiamate a LLM per non consumare credito
+    //startScreenshotRoutine()
+  }
+
+  private fun onTikTokClosed(ts: Long) {
+    if (!isSessionActive) return
+
+    Log.i(TAG, "🛑 TikTok SESSION END (background)")
+    sessionEndTsOverride = ts
+    endScrollSession()
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
@@ -150,6 +194,9 @@ class TikTokEventCaptureService : AccessibilityService() {
   // CLICK / INTERACTION HANDLER
   // ----------------------------
   private fun handleClickEvent(event: AccessibilityEvent, timestamp: Long) {
+
+    if (!isSessionActive) return
+
     val viewId = try {
       event.source?.viewIdResourceName ?: "unknown"
     } catch (_: Throwable) {
@@ -168,6 +215,7 @@ class TikTokEventCaptureService : AccessibilityService() {
       Log.i(TAG, "Switch Tab: $viewId")
       //termino la sessione di scroll
       if(isSessionActive){
+        sessionEndTsOverride = timestamp
         endScrollSession()
       }
     }
@@ -186,26 +234,12 @@ class TikTokEventCaptureService : AccessibilityService() {
 
     if (abs(dy) <= MIN_SCROLL_DELTA || abs(dy) <= abs(dx)) return
 
-    // ---------------------------
-    // SESSION START
-    // ---------------------------
-    if (!isSessionActive) {
-      isSessionActive = true
-      sessionStartTime = timestamp
-
-      Log.i(TAG, "🚀 Scroll SESSION START")
-
-      val phase = phaseManager.currentPhase()
-      //startScreenshotRoutine()
-      startSessionEndWatcher()
-      if (phase == AppPhaseManager.Phase.DETECTION) {
-        startRealtimeDetection()
-        ensureInitialThresholdsComputedIfNeeded()
-        checkAndRunDailyThresholdUpdate()
-      }
-    }
-
     lastScrollTime = timestamp
+
+    // Caso in cui -> l'utente termina una sessione cambiando tab e poi torna sulla home e continua a scrollare (nuova sessione)
+    if(!isSessionActive){
+      onTikTokOpened(timestamp)
+    }
 
     // ---------------------------
     // GESTURE START
@@ -297,7 +331,7 @@ class TikTokEventCaptureService : AccessibilityService() {
     stopScreenshotRoutine()
     stopRealtimeDetection()
 
-    val sessionEnd = lastScrollTime
+    val sessionEnd = sessionEndTsOverride ?: System.currentTimeMillis()
     val sessionStart = sessionStartTime
 
     Log.i(TAG, "🛑 Scroll SESSION END")
@@ -340,25 +374,6 @@ class TikTokEventCaptureService : AccessibilityService() {
     sessionEndRunnable = null
   }
 
-
-  private fun startSessionEndWatcher() {
-    if (sessionEndRunnable != null) return
-
-    sessionEndRunnable = object : Runnable {
-      override fun run() {
-        val idle = System.currentTimeMillis() - lastScrollTime
-
-        if (isSessionActive && idle > SESSION_IDLE_TIMEOUT_MS) {
-          Log.i(TAG, "💤 Idle > 20s → ending session")
-          endScrollSession()
-        }
-
-        handler.postDelayed(this, 1000)
-      }
-    }
-
-    handler.postDelayed(sessionEndRunnable!!, 1000)
-  }
 
   override fun onInterrupt() {}
 
