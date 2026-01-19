@@ -38,8 +38,11 @@ import com.example.doomscrollingdetector.utils.generateThresholdsViaServer
 import com.google.gson.Gson
 import java.util.UUID
 import com.example.doomscrollingdetector.data.model.DoomSessionSummary
+import com.example.doomscrollingdetector.data.model.LabeledSession
 import com.example.doomscrollingdetector.data.repository.InsightsRepository
 import com.example.doomscrollingdetector.ui.components.DoomOverlayService
+import com.example.logtest.utils.computeFallbackThresholdsFromDataset
+import com.example.logtest.utils.parseAndValidateThresholdsOrThrow
 
 
 class TikTokEventCaptureService : AccessibilityService() {
@@ -492,7 +495,7 @@ class TikTokEventCaptureService : AccessibilityService() {
     val done = prefs.getBoolean("initial_done", false)
     if (done) return
 
-    val dataset = sessionRepository.loadAllSessions() // labeled sessions
+    val dataset: List<LabeledSession> = sessionRepository.loadAllSessions() // labeled sessions
     if (dataset.isEmpty()) {
       Log.w(TAG, "⚠️ Warmup ended but no labeled dataset found. Skipping compute.")
       return
@@ -501,10 +504,32 @@ class TikTokEventCaptureService : AccessibilityService() {
     val bodyJson = Gson().toJson(mapOf("sessions" to dataset))
 
     CoroutineScope(Dispatchers.IO).launch {
-      val result = generateThresholdsViaServer(bodyJson) // /thresholds/compute
-      thresholdRepository.saveThresholds(result)
+      val thresholdsJsonToSave: String = try {
+        // 1) Prova server (con timeout - 15s)
+        val serverJson = withTimeout(15_000L) {
+          generateThresholdsViaServer(bodyJson) // /thresholds/compute
+        }
+
+        // 2) Parse + validate -> Thresholds -> JSON string
+        val thresholds = parseAndValidateThresholdsOrThrow(serverJson)
+        Gson().toJson(thresholds)
+
+      } catch (t: Throwable) {
+        Log.w(
+          TAG,
+          "⚠️ Thresholds from server failed (${t.javaClass.simpleName}): ${t.message}. Using fallback averages."
+        )
+
+        // 3) Fallback locale: medie aritmetiche dai dati che avresti inviato al server
+        val fallback = computeFallbackThresholdsFromDataset(dataset)
+        Gson().toJson(fallback)
+      }
+
+      // 4) Salva sempre una stringa JSON valida
+      thresholdRepository.saveThresholds(thresholdsJsonToSave)
+
       prefs.edit() { putBoolean("initial_done", true) }
-      Log.i(TAG, "✅ Initial thresholds computed and saved")
+      Log.i(TAG, "✅ Initial thresholds computed (server or fallback) and saved")
     }
   }
 

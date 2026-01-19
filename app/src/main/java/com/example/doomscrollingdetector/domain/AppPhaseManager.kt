@@ -10,7 +10,7 @@ class AppPhaseManager(context: Context) {
   companion object {
     private const val KEY_START_TS = "warmup_start_ts"
     private const val KEY_PHASE = "phase" // "WARMUP" | "DETECTION"
-    private const val WARMUP_DAYS = 7
+    private const val WARMUP_DAYS = 0
   }
 
   fun currentPhase(): Phase {
