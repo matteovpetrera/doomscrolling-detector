@@ -187,42 +187,9 @@ class TikTokEventCaptureService : AccessibilityService() {
       checkAndRunDailyThresholdUpdate()
     }
 
-    checkAndRunDailyFirestoreSync()
-  }
-
-
-  @RequiresApi(Build.VERSION_CODES.O)
-  private fun onTikTokOpened(ts: Long) {
-    // se già in sessione, ignora
-    if (isSessionActive) return
-
-    isSessionActive = true
-    sessionStartTime = ts
-    lastScrollTime = ts
-    sessionEndTsOverride = null
-
-    Log.i(TAG, "🚀 TikTok SESSION START (foreground)")
-
-    val phase = phaseManager.currentPhase()
-    if (phase == AppPhaseManager.Phase.DETECTION) {
-      startRealtimeDetection()
-      ensureInitialThresholdsComputedIfNeeded()
-      checkAndRunDailyThresholdUpdate()
-    }
-
     //TODO rimuovere commento per production -> in fase testing non necessario fare chiamate a LLM per non consumare credito
     //startScreenshotRoutine()
-
     checkAndRunDailyFirestoreSync()
-  }
-
-  @RequiresApi(Build.VERSION_CODES.O)
-  private fun onTikTokClosed(ts: Long) {
-    if (!isSessionActive) return
-
-    Log.i(TAG, "🛑 TikTok SESSION END (background)")
-    sessionEndTsOverride = ts
-    endScrollSession()
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
