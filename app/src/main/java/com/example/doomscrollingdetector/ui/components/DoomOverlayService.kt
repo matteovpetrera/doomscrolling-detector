@@ -5,20 +5,18 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.net.Uri
-import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.cardview.widget.CardView
 import androidx.core.graphics.toColorInt
 import com.example.doomscrollingdetector.MainActivity
-import com.example.doomscrollingdetector.R
 
 class DoomOverlayService : Service() {
 
@@ -35,40 +33,70 @@ class DoomOverlayService : Service() {
   @SuppressLint("SetTextI18n")
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (rootView != null) return START_NOT_STICKY
-
     if (!Settings.canDrawOverlays(this)) return START_NOT_STICKY
 
     val minutes = intent?.getIntExtra("minutesScrolled", 10) ?: 10
 
-    // Root layout (bottom)
-    val rootLayout = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(24, 24, 24, 48)
-      gravity = Gravity.CENTER_HORIZONTAL
+    fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    // =========================
+    // FULLSCREEN DIM OVERLAY
+    // =========================
+    val overlayContainer = FrameLayout(this).apply {
+      layoutParams = FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.MATCH_PARENT
+      )
+      setBackgroundColor(Color.parseColor("#80000000")) // dim 50%
+      isClickable = true
+      isFocusable = true
     }
 
+    // Tap fuori -> chiude (se preferisci tenerlo fisso, rimuovi questo listener)
+    overlayContainer.setOnClickListener {
+      closeOverlay()
+    }
+
+    // =========================
+    // CARD CENTRATA
+    // =========================
     val card = CardView(this).apply {
-      radius = 48f
-      cardElevation = 22f
+      radius = dp(20).toFloat()
+      cardElevation = dp(12).toFloat()
       setCardBackgroundColor(Color.WHITE)
       useCompatPadding = true
+
+      layoutParams = FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.WRAP_CONTENT
+      ).apply {
+        gravity = Gravity.CENTER
+        leftMargin = dp(16)
+        rightMargin = dp(16)
+      }
     }
+
+    // Consuma click dentro la card (evita chiusura overlay)
+    card.setOnClickListener { /* consume */ }
 
     val content = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(44, 40, 44, 28)
+      setPadding(dp(20), dp(18), dp(20), dp(18))
     }
 
-    // Header row (icon + title)
+    // =========================
+    // HEADER (ICON + TITLE)
+    // =========================
     val headerRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
     }
 
     val warningIcon = ImageView(this).apply {
-      // usa una tua icona warning. Se non ce l’hai, metti icona di sistema o aggiungila in drawable
       setImageResource(android.R.drawable.ic_dialog_alert)
-      layoutParams = LinearLayout.LayoutParams(64, 64).apply { rightMargin = 20 }
+      layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
+        rightMargin = dp(12)
+      }
     }
 
     val title = TextView(this).apply {
@@ -79,7 +107,7 @@ class DoomOverlayService : Service() {
 
     val subtitle = TextView(this).apply {
       text = "You have scrolled the feed for $minutes minutes\nwithout significant interactions."
-      textSize = 15f
+      textSize = 14.5f
       setTextColor("#6B6B6B".toColorInt())
     }
 
@@ -87,13 +115,15 @@ class DoomOverlayService : Service() {
     headerRow.addView(title)
 
     content.addView(headerRow)
-    content.addView(space(16))
+    content.addView(spaceH(dp(12)))
     content.addView(subtitle)
-    content.addView(space(26))
+    content.addView(spaceH(dp(16)))
 
-    // Actions list (3 rows) – stile “sheet” come immagine
+    // =========================
+    // ACTIONS CARD
+    // =========================
     val actionsCard = CardView(this).apply {
-      radius = 28f
+      radius = dp(16).toFloat()
       cardElevation = 0f
       setCardBackgroundColor("#F4F4F4".toColorInt())
       useCompatPadding = false
@@ -101,32 +131,29 @@ class DoomOverlayService : Service() {
 
     val actions = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(10, 10, 10, 10)
+      setPadding(dp(10), dp(10), dp(10), dp(10))
     }
 
-    fun actionRow(
-      iconRes: Int,
-      text: String,
-      onClick: () -> Unit
-    ): View {
+    fun actionRow(iconRes: Int, text: String, onClick: () -> Unit): View {
       val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(22, 22, 22, 22)
+        setPadding(dp(14), dp(14), dp(14), dp(14))
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
-        background = null
       }
 
       val icon = ImageView(this).apply {
         setImageResource(iconRes)
-        layoutParams = LinearLayout.LayoutParams(56, 56).apply { rightMargin = 18 }
+        layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+          rightMargin = dp(12)
+        }
       }
 
       val label = TextView(this).apply {
         this.text = text
-        textSize = 18f
+        textSize = 16.5f
         setTextColor(Color.BLACK)
       }
 
@@ -138,62 +165,71 @@ class DoomOverlayService : Service() {
     fun divider(): View = View(this).apply {
       layoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
-        2
-      ).apply { leftMargin = 22; rightMargin = 22 }
+        dp(1)
+      ).apply {
+        leftMargin = dp(12)
+        rightMargin = dp(12)
+      }
       setBackgroundColor("#DDDDDD".toColorInt())
     }
 
     // Learn more -> Insights
-    actions.addView(actionRow(
-      iconRes = android.R.drawable.ic_menu_info_details,
-      text = "Learn more"
-    ) {
-      openInsights()
-      closeOverlay()
-    })
+    actions.addView(
+      actionRow(
+        iconRes = android.R.drawable.ic_menu_info_details,
+        text = "Learn more"
+      ) {
+        openInsights()
+        closeOverlay()
+      }
+    )
 
     actions.addView(divider())
 
-    // Take a break -> “chiude TikTok” (torna alla Home)
-    actions.addView(actionRow(
-      iconRes = android.R.drawable.ic_media_pause,
-      text = "Take a break"
-    ) {
-      goHome()
-      closeOverlay()
-    })
+    // Take a break -> Home
+    actions.addView(
+      actionRow(
+        iconRes = android.R.drawable.ic_media_pause,
+        text = "Take a break"
+      ) {
+        goHome()
+        closeOverlay()
+      }
+    )
 
     actions.addView(divider())
 
-    // Ignore -> chiude solo banner
-    actions.addView(actionRow(
-      iconRes = android.R.drawable.ic_menu_close_clear_cancel,
-      text = "Ignore for now"
-    ) {
-      closeOverlay()
-    })
+    // Ignore -> close overlay
+    actions.addView(
+      actionRow(
+        iconRes = android.R.drawable.ic_menu_close_clear_cancel,
+        text = "Ignore for now"
+      ) {
+        closeOverlay()
+      }
+    )
 
     actionsCard.addView(actions)
-
     content.addView(actionsCard)
 
     card.addView(content)
-    rootLayout.addView(card)
+    overlayContainer.addView(card)
 
+    // =========================
+    // WINDOW PARAMS: FULLSCREEN
+    // =========================
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.MATCH_PARENT,
-      WindowManager.LayoutParams.WRAP_CONTENT,
+      WindowManager.LayoutParams.MATCH_PARENT,
       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-              WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+      WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, // NOT focusable removed -> dim intercetta
       PixelFormat.TRANSLUCENT
     ).apply {
-      gravity = Gravity.BOTTOM
-      y = 60
+      gravity = Gravity.TOP
     }
 
-    windowManager?.addView(rootLayout, params)
-    rootView = rootLayout
+    windowManager?.addView(overlayContainer, params)
+    rootView = overlayContainer
 
     return START_NOT_STICKY
   }
@@ -207,7 +243,6 @@ class DoomOverlayService : Service() {
   }
 
   private fun goHome() {
-    // Android non consente di “killare” TikTok; questo lo manda in background tornando alla home.
     val homeIntent = Intent(Intent.ACTION_MAIN).apply {
       addCategory(Intent.CATEGORY_HOME)
       flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -221,7 +256,7 @@ class DoomOverlayService : Service() {
     stopSelf()
   }
 
-  private fun space(px: Int): View = View(this).apply {
+  private fun spaceH(px: Int): View = View(this).apply {
     layoutParams = LinearLayout.LayoutParams(1, px)
   }
 }

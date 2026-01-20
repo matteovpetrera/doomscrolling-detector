@@ -97,14 +97,16 @@ fun AppRoot(initialTab: String? = null) {
 
         NavigationBarItem(
           selected = tab == Tab.NOTIFICATIONS,
-          onClick = { tab = Tab.NOTIFICATIONS },
+          onClick = { if (insightsEnabled) tab = Tab.NOTIFICATIONS },
+          enabled = insightsEnabled,
           icon = { Icon(Icons.Filled.Notifications, null) },
           label = { Text("Notifications") }
         )
 
         NavigationBarItem(
           selected = tab == Tab.SETTINGS,
-          onClick = { tab = Tab.SETTINGS },
+          onClick = { if (insightsEnabled) tab = Tab.SETTINGS },
+          enabled = insightsEnabled,
           icon = { Icon(Icons.Filled.Settings, null) },
           label = { Text("Settings") }
         )

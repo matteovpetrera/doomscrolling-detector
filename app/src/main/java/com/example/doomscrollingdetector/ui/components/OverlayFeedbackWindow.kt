@@ -5,22 +5,25 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
-import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.*
 import androidx.annotation.RequiresApi
 import androidx.cardview.widget.CardView
+import androidx.core.graphics.toColorInt
 import com.example.doomscrollingdetector.data.model.LabeledSession
 import com.example.doomscrollingdetector.data.model.SessionMetrics
 import com.example.doomscrollingdetector.data.repository.SessionRepository
 import java.util.UUID
-import androidx.core.graphics.toColorInt
 
 class FeedbackOverlayService : Service() {
+
+  private val TAG = "FeedbackOverlay"
 
   private var windowManager: WindowManager? = null
   private var rootView: View? = null
@@ -44,70 +47,106 @@ class FeedbackOverlayService : Service() {
 
     val metrics = intent?.getSerializableExtra("sessionMetrics") as? SessionMetrics
 
-    // ROOT + padding
-    val rootLayout = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(32, 32, 32, 64)
-      gravity = Gravity.CENTER_HORIZONTAL
+    fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    // =========================
+    // FULLSCREEN DIM OVERLAY
+    // =========================
+    val overlayContainer = FrameLayout(this).apply {
+      layoutParams = FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.MATCH_PARENT
+      )
+      // Sfondo opaco (dim)
+      setBackgroundColor("#80000000".toColorInt()) // ~50%
+      isClickable = true
+      isFocusable = true
     }
 
-    // CARD (rounded sheet)
+    // =========================
+    // CARD (BOTTOM SHEET)
+    // =========================
     val card = CardView(this).apply {
-      radius = 42f
-      cardElevation = 20f
+      radius = dp(20).toFloat()
+      cardElevation = dp(10).toFloat()
       setCardBackgroundColor(Color.WHITE)
       useCompatPadding = true
+
+      layoutParams = FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.WRAP_CONTENT
+      ).apply {
+        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        leftMargin = dp(16)
+        rightMargin = dp(16)
+        bottomMargin = dp(24)
+      }
     }
+
+    // Consuma click dentro la card (non chiudere l’overlay)
+    card.setOnClickListener { /* consume */ }
 
     val content = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(56, 48, 56, 48)
+      setPadding(dp(20), dp(18), dp(20), dp(18))
+      gravity = Gravity.CENTER_HORIZONTAL
     }
 
-    // TITLE
+    // =========================
+    // TITLE + SUBTITLE
+    // =========================
     val title = TextView(this).apply {
       text = "🧭 Help us improve detection"
-      textSize = 18f
+      textSize = 19f
       setTextColor(Color.BLACK)
+      gravity = Gravity.CENTER_HORIZONTAL
     }
 
-    // SUBTITLE
     val subtitle = TextView(this).apply {
       text = "Secondo te, in questa sessione sei caduto in doomscrolling?"
-      textSize = 15f
+      textSize = 14.5f
       setTextColor("#555555".toColorInt())
+      gravity = Gravity.CENTER_HORIZONTAL
     }
 
-    // ---- YES / NO RADIO BUTTONS ----
-
+    // =========================
+    // RADIO YES/NO
+    // =========================
     radioYes = RadioButton(this).apply {
       text = "Sì"
+      textSize = 16f
     }
 
     radioNo = RadioButton(this).apply {
       text = "No"
+      textSize = 16f
     }
 
     val radioGroup = RadioGroup(this).apply {
       orientation = RadioGroup.HORIZONTAL
+      gravity = Gravity.CENTER_HORIZONTAL
       addView(radioYes)
+      addView(spaceView(dp(12)))
       addView(radioNo)
     }
 
-    // ---- TIME INPUT ----
+    // =========================
+    // SLIDER + LABELS
+    // =========================
     val timeLabel = TextView(this).apply {
       text = "Quanto tempo pensi di aver scrollato?"
-      textSize = 15f
-      setTextColor(Color.parseColor("#555555"))
-    }
-    // SLIDER LABEL
-    val sliderLabel = TextView(this).apply {
-      text = "Stima: 5 minuti"
-      textSize = 16f
-      setTextColor(Color.BLACK)
+      textSize = 14.5f
+      setTextColor("#555555".toColorInt())
+      gravity = Gravity.CENTER_HORIZONTAL
     }
 
-    // SLIDER MINUTI
+    val sliderLabel = TextView(this).apply {
+      text = "Stima: 10 minuti"
+      textSize = 16f
+      setTextColor(Color.BLACK)
+      gravity = Gravity.CENTER_HORIZONTAL
+    }
+
     val slider = CustomSliderView(this).apply {
       min = 1
       max = 60
@@ -115,7 +154,7 @@ class FeedbackOverlayService : Service() {
 
       layoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
-        120  // altezza in pixel
+        dp(44)
       )
 
       onValueChange = { newValue ->
@@ -123,25 +162,33 @@ class FeedbackOverlayService : Service() {
       }
     }
 
-
-
-    // ---- BUTTONS ----
-
+    // =========================
+    // BUTTONS
+    // =========================
     fun createButton(txt: String, bg: String): Button {
       return Button(this).apply {
         text = txt
         textSize = 16f
-        setBackgroundColor(Color.parseColor(bg))
         setTextColor(Color.BLACK)
-        setPadding(20, 32, 20, 32)
+
+        background = GradientDrawable().apply {
+          cornerRadius = dp(14).toFloat()
+          setColor(Color.parseColor(bg))
+        }
+
+        setPadding(dp(16), dp(14), dp(16), dp(14))
         stateListAnimator = null
+
+        layoutParams = LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          LinearLayout.LayoutParams.WRAP_CONTENT
+        )
       }
     }
 
     val btnConfirm = createButton("✔ Confirm", "#E8E8E8")
     val btnDismiss = createButton("✖ Skip", "#F9F9F9")
 
-    // CONFIRM LOGIC
     btnConfirm.setOnClickListener {
       val isRadioSelected = radioYes.isChecked || radioNo.isChecked
       if (!isRadioSelected) {
@@ -149,66 +196,67 @@ class FeedbackOverlayService : Service() {
         return@setOnClickListener
       }
 
-
       val isDoom = radioYes.isChecked
-
       val minutesGuess = slider.value
 
-
-      val labeled = metrics?.let { it1 ->
+      val labeled = metrics?.let { m ->
         LabeledSession(
           sessionId = UUID.randomUUID().toString(),
-          metrics = it1,
           timestamp = System.currentTimeMillis(),
+          metrics = m,
           userLabelDoom = isDoom,
-          userEstimatedMinutes = minutesGuess,
+          userEstimatedMinutes = minutesGuess
         )
       }
 
       if (labeled != null) {
         sessionRepository.saveSession(labeled)
+      } else {
+        Log.w(TAG, "metrics is null -> nothing saved")
       }
 
       closeOverlay()
     }
 
-    btnDismiss.setOnClickListener {
-      closeOverlay()
-    }
+    btnDismiss.setOnClickListener { closeOverlay() }
 
+    // =========================
     // ASSEMBLA
+    // =========================
     content.addView(title)
-    content.addView(spaceView(12))
+    content.addView(spaceH(dp(8)))
     content.addView(subtitle)
-    content.addView(spaceView(20))
+    content.addView(spaceH(dp(16)))
     content.addView(radioGroup)
-    content.addView(spaceView(28))
+    content.addView(spaceH(dp(18)))
     content.addView(timeLabel)
-    content.addView(spaceView(8))
+    content.addView(spaceH(dp(6)))
     content.addView(sliderLabel)
+    content.addView(spaceH(dp(8)))
     content.addView(slider)
-    content.addView(spaceView(36))
+    content.addView(spaceH(dp(18)))
     content.addView(btnConfirm)
-    content.addView(spaceView(12))
+    content.addView(spaceH(dp(10)))
     content.addView(btnDismiss)
 
     card.addView(content)
-    rootLayout.addView(card)
+    overlayContainer.addView(card)
 
-    // PARAMS
+    // =========================
+    // WINDOW PARAMS (FULLSCREEN)
+    // =========================
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.MATCH_PARENT,
-      WindowManager.LayoutParams.WRAP_CONTENT,
+      WindowManager.LayoutParams.MATCH_PARENT,
       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+      WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
       PixelFormat.TRANSLUCENT
     ).apply {
-      gravity = Gravity.BOTTOM
-      y = 60
+      gravity = Gravity.TOP
     }
 
-    windowManager?.addView(rootLayout, params)
-    rootView = rootLayout
+    windowManager?.addView(overlayContainer, params)
+    rootView = overlayContainer
 
     return START_NOT_STICKY
   }
@@ -219,9 +267,17 @@ class FeedbackOverlayService : Service() {
     stopSelf()
   }
 
-  private fun spaceView(px: Int): View {
+  // Spacer verticale (altezza)
+  private fun spaceH(px: Int): View {
     return View(this).apply {
       layoutParams = LinearLayout.LayoutParams(1, px)
+    }
+  }
+
+  // Spacer orizzontale (larghezza)
+  private fun spaceView(px: Int): View {
+    return View(this).apply {
+      layoutParams = LinearLayout.LayoutParams(px, 1)
     }
   }
 }
