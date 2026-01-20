@@ -122,6 +122,14 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   private var usagePoller: TikTokUsageEventsPoller? = null
   private var sessionEndTsOverride: Long? = null
+  private val tabPrefs by lazy { getSharedPreferences("tiktok_state", MODE_PRIVATE) }
+  private fun getLastTab(): String =
+    tabPrefs.getString("last_tab", "unknown") ?: "unknown"
+  private fun setLastTab(value: String) {
+    tabPrefs.edit() { putString("last_tab", value) }
+  }
+  private fun isHomeTab(): Boolean = getLastTab() == "home" || getLastTab() == "unknown"
+  private var isTikTokForeground = false
 
 
   @RequiresApi(Build.VERSION_CODES.O)
@@ -136,8 +144,17 @@ class TikTokEventCaptureService : AccessibilityService() {
     usagePoller = TikTokUsageEventsPoller(
       ctx = this,
       scope = serviceScope,
-      onTikTokForeground = { ts -> onTikTokOpened(ts) },
-      onTikTokBackground = { ts -> onTikTokClosed(ts) }
+      onTikTokForeground = { ts ->
+        isTikTokForeground = true
+        maybeStartSession(ts)   // <-- start solo se last_tab == home
+      },
+      onTikTokBackground = { ts ->
+        isTikTokForeground = false
+        if (isSessionActive) {
+          sessionEndTsOverride = ts
+          endScrollSession()
+        }
+      }
     ).also { it.start() }
 
     Log.i(TAG, "Service connected ✅")
@@ -149,6 +166,30 @@ class TikTokEventCaptureService : AccessibilityService() {
     serviceScope.cancel()
     super.onDestroy()
   }
+
+  @RequiresApi(Build.VERSION_CODES.O)
+  private fun maybeStartSession(ts: Long) {
+    // start SOLO se tab = home
+    if (!isHomeTab()) return
+    if (isSessionActive) return
+
+    isSessionActive = true
+    sessionStartTime = ts
+    lastScrollTime = ts
+    sessionEndTsOverride = null
+
+    Log.i(TAG, "🚀 SESSION START (foreground + last_tab=home)")
+
+    val phase = phaseManager.currentPhase()
+    if (phase == AppPhaseManager.Phase.DETECTION) {
+      startRealtimeDetection()
+      ensureInitialThresholdsComputedIfNeeded()
+      checkAndRunDailyThresholdUpdate()
+    }
+
+    checkAndRunDailyFirestoreSync()
+  }
+
 
   @RequiresApi(Build.VERSION_CODES.O)
   private fun onTikTokOpened(ts: Long) {
@@ -202,8 +243,38 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   @RequiresApi(Build.VERSION_CODES.O)
   private fun handleClickEvent(event: AccessibilityEvent, timestamp: Long) {
-
+    val textJoined = (event.text ?: emptyList()).joinToString(" ").lowercase()
+    // Se riconosco una tab, salvo in prefs
+    when {
+      textJoined.contains("home") -> {
+        setLastTab("home")
+        Log.i(TAG, "📍 last_tab=home")
+        // se TikTok è foreground e NON ho sessione, posso partire subito
+        Log.i(TAG, "is tiktok opened?: ${isTikTokForeground}")
+        if (isTikTokForeground) maybeStartSession(timestamp)
+      }
+      textJoined.contains("inbox") -> {
+        setLastTab("inbox")
+        Log.i(TAG, "📍 last_tab=inbox")
+        // se ero in sessione (home) e passo a inbox -> chiudi
+        if (isSessionActive) {
+          sessionEndTsOverride = timestamp
+          endScrollSession()
+          return
+        }
+      }
+      // altre tab
+      textJoined.contains("profile") -> {
+        setLastTab("profile")
+        if (isSessionActive) {
+          sessionEndTsOverride = timestamp
+          endScrollSession()
+          return
+        }
+      }
+    }
     if (!isSessionActive) return
+    if (!isHomeTab()) return
 
     val viewId = try {
       event.source?.viewIdResourceName ?: "unknown"
@@ -219,13 +290,6 @@ class TikTokEventCaptureService : AccessibilityService() {
     }else if (!viewId.contains("mk", ignoreCase = true) && !viewId.contains("long_press_layout", ignoreCase = true)){
       Log.i(TAG, "General Video Interaction on: $viewId")
       eventRepo.addInteractionEvent(InteractionEvent(timestamp, InteractionType.GENERAL))
-    }else if (viewId.contains("mk", ignoreCase = true)){
-      Log.i(TAG, "Switch Tab: $viewId")
-      //termino la sessione di scroll
-      if(isSessionActive){
-        sessionEndTsOverride = timestamp
-        endScrollSession()
-      }
     }
 
     lastClickTime = timestamp
@@ -237,17 +301,16 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   @RequiresApi(Build.VERSION_CODES.R)
   private fun handleScrollEvent(event: AccessibilityEvent, timestamp: Long) {
+
+    if (!isSessionActive) return
+    if (!isHomeTab()) return
+
     val dx = event.scrollX
     val dy = event.scrollY
 
     if (abs(dy) <= MIN_SCROLL_DELTA || abs(dy) <= abs(dx)) return
 
     lastScrollTime = timestamp
-
-    // Caso in cui -> l'utente termina una sessione cambiando tab e poi torna sulla home e continua a scrollare (nuova sessione)
-    if(!isSessionActive){
-      onTikTokOpened(timestamp)
-    }
 
     // ---------------------------
     // GESTURE START
