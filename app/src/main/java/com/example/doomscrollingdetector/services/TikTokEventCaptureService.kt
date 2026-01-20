@@ -217,8 +217,7 @@ class TikTokEventCaptureService : AccessibilityService() {
         setLastTab("home")
         Log.i(TAG, "📍 last_tab=home")
         // se TikTok è foreground e NON ho sessione, posso partire subito
-        Log.i(TAG, "is tiktok opened?: ${isTikTokForeground}")
-        if (isTikTokForeground) maybeStartSession(timestamp)
+        maybeStartSession(timestamp)
       }
       textJoined.contains("inbox") -> {
         setLastTab("inbox")
