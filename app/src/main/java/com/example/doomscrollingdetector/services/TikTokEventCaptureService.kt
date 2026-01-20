@@ -39,9 +39,11 @@ import com.google.gson.Gson
 import java.util.UUID
 import com.example.doomscrollingdetector.data.model.DoomSessionSummary
 import com.example.doomscrollingdetector.data.model.LabeledSession
+import com.example.doomscrollingdetector.data.remote.FirestoreUploader
 import com.example.doomscrollingdetector.data.repository.InsightsRepository
 import com.example.doomscrollingdetector.domain.TikTokUsageEventsPoller
 import com.example.doomscrollingdetector.ui.components.DoomOverlayService
+import com.example.doomscrollingdetector.utils.dayIdRomeFromEpochMs
 import com.example.logtest.utils.computeFallbackThresholdsFromDataset
 import com.example.logtest.utils.parseAndValidateThresholdsOrThrow
 
@@ -122,6 +124,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   private var sessionEndTsOverride: Long? = null
 
 
+  @RequiresApi(Build.VERSION_CODES.O)
   override fun onServiceConnected() {
     super.onServiceConnected()
 
@@ -147,6 +150,7 @@ class TikTokEventCaptureService : AccessibilityService() {
     super.onDestroy()
   }
 
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun onTikTokOpened(ts: Long) {
     // se già in sessione, ignora
     if (isSessionActive) return
@@ -167,8 +171,11 @@ class TikTokEventCaptureService : AccessibilityService() {
 
     //TODO rimuovere commento per production -> in fase testing non necessario fare chiamate a LLM per non consumare credito
     //startScreenshotRoutine()
+
+    checkAndRunDailyFirestoreSync()
   }
 
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun onTikTokClosed(ts: Long) {
     if (!isSessionActive) return
 
@@ -193,6 +200,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   // CLICK / INTERACTION HANDLER
   // ----------------------------
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun handleClickEvent(event: AccessibilityEvent, timestamp: Long) {
 
     if (!isSessionActive) return
@@ -326,6 +334,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   // FINE SESSIONE
   // ----------------------------
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun endScrollSession() {
     isSessionActive = false
     stopScreenshotRoutine()
@@ -338,6 +347,7 @@ class TikTokEventCaptureService : AccessibilityService() {
 
     val scrollEvents = eventRepo.getScrollEvents()
     val interactionEvents = eventRepo.getInteractionEvents()
+    var isSessionLabeled = false
 
     val metrics = MetricsAggregator.aggregate(
       scrollEvents = scrollEvents,
@@ -358,17 +368,29 @@ class TikTokEventCaptureService : AccessibilityService() {
       if (labelingScheduler.shouldAskLabel()) {
         showFeedbackOverlay(metrics)
         labelingScheduler.onLabelAsked()
+        isSessionLabeled = true
       }
     }
 
     //salvo la session unlabeled - OGNI FASE
-    sessionRepository.saveSessionGeneric(
-      UnlabeledSession(
-        sessionId = UUID.randomUUID().toString(),
-        timestamp = System.currentTimeMillis(),
+    if(!isSessionLabeled) {
+      val sessionId = UUID.randomUUID().toString()
+      val tsNow = System.currentTimeMillis()
+      val unlabeled = UnlabeledSession(
+        sessionId = sessionId,
+        timestamp = tsNow,
         metrics = metrics
       )
-    )
+      sessionRepository.saveSessionGeneric(unlabeled)
+
+      serviceScope.launch {
+        val dayId = dayIdRomeFromEpochMs(System.currentTimeMillis())
+        val uploader = FirestoreUploader(this@TikTokEventCaptureService)
+
+        //session
+        uploader.uploadUnlabeledSession(dayId, unlabeled)
+      }
+    }
 
     eventRepo.clear()
     sessionEndRunnable = null
@@ -476,6 +498,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   }
 
 
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun checkAndRunDailyThresholdUpdate() {
     if (phaseManager.currentPhase() != AppPhaseManager.Phase.DETECTION) return
 
@@ -500,6 +523,7 @@ class TikTokEventCaptureService : AccessibilityService() {
         val result = updateThresholdsViaServer(yesterdayJson)
         thresholdRepository.saveThresholds(result)
         prefs.edit { putLong("last_update", System.currentTimeMillis()) }
+        checkAndRunDailyFirestoreSync()
       }
     }
   }
@@ -622,6 +646,52 @@ class TikTokEventCaptureService : AccessibilityService() {
     } else if (decision.level == DoomLevel.WARNING) {
       Log.i(TAG, "⚠️ REALTIME warning (time exceeded, no secondary triggers)")
       // opzionale: soft warning (ma NON ogni 30s)
+    }
+  }
+
+  @RequiresApi(Build.VERSION_CODES.O)
+  private fun checkAndRunDailyFirestoreSync() {
+    val prefs = getSharedPreferences("daily_firestore_sync", MODE_PRIVATE)
+
+    val now = System.currentTimeMillis()
+    val todayId = dayIdRomeFromEpochMs(now)
+
+    val lastSyncedDay = prefs.getString("last_synced_day", null)
+    if (lastSyncedDay == todayId) {
+      // già fatto oggi
+      return
+    }
+
+    // calcola dayId di ieri
+    val yesterdayMs = now - 24L * 60L * 60L * 1000L
+    val yesterdayId = dayIdRomeFromEpochMs(yesterdayMs)
+
+    serviceScope.launch {
+      try {
+        val uploader = FirestoreUploader(this@TikTokEventCaptureService)
+
+        // 1) carica le sessioni di ieri (da storage locale)
+        val unlabeledYesterday = sessionRepository.loadYesterdayGenericSessions()
+        val labeledYesterday = sessionRepository.loadYesterdaySessions()
+
+        // 2) thresholds correnti
+        val thresholdsJson = thresholdRepository.loadThresholds()?: "{}"
+
+        // 3) upload pacchetto di ieri
+        uploader.uploadDayPackage(
+          dayId = yesterdayId,
+          unlabeledSessions = unlabeledYesterday,
+          labeledSessions = labeledYesterday,
+          thresholdsJson = thresholdsJson,
+          appPhase = phaseManager.currentPhase()
+        )
+
+        //segno il sync
+        prefs.edit() { putString("last_synced_day", todayId) }
+
+      } catch (t: Throwable) {
+        Log.w(TAG, "⚠️ Daily Firestore sync failed: ${t.message}")
+      }
     }
   }
 

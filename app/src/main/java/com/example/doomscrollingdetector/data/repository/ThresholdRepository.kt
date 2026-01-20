@@ -30,6 +30,12 @@ class ThresholdRepository(context: Context) {
     }
   }
 
+  fun loadThresholds(): String? {
+    val raw = prefs.getString("thresholds_json", null) ?: return null
+    Log.i("THRESHOLDS", "RAW: $raw")
+    return raw
+  }
+
   fun clear() {
     prefs.edit { remove("thresholds_json") }
   }

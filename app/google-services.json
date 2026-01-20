@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "729418494380",
+    "project_id": "doomscrollingdetector",
+    "storage_bucket": "doomscrollingdetector.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:729418494380:android:3ba373bc42457460520a09",
+        "android_client_info": {
+          "package_name": "com.example.doomscrollingdetector"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeC3IR8lhlVVZaGCtCrWxF-6eg_a-q6kw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

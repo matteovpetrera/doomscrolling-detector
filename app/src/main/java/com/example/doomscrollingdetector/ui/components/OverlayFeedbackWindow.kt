@@ -18,7 +18,14 @@ import androidx.cardview.widget.CardView
 import androidx.core.graphics.toColorInt
 import com.example.doomscrollingdetector.data.model.LabeledSession
 import com.example.doomscrollingdetector.data.model.SessionMetrics
+import com.example.doomscrollingdetector.data.remote.FirestoreUploader
 import com.example.doomscrollingdetector.data.repository.SessionRepository
+import com.example.doomscrollingdetector.utils.dayIdRomeFromEpochMs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 class FeedbackOverlayService : Service() {
@@ -32,12 +39,19 @@ class FeedbackOverlayService : Service() {
   lateinit var radioYes: RadioButton
   lateinit var radioNo: RadioButton
 
+  private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onCreate() {
     super.onCreate()
     windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
     sessionRepository = SessionRepository(this)
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    serviceScope.cancel()
   }
 
   @SuppressLint("SetTextI18n")
@@ -210,7 +224,16 @@ class FeedbackOverlayService : Service() {
       }
 
       if (labeled != null) {
+        //save locale
         sessionRepository.saveSession(labeled)
+        //save remote
+        serviceScope.launch {
+          val dayId = dayIdRomeFromEpochMs(System.currentTimeMillis())
+          val uploader = FirestoreUploader(this@FeedbackOverlayService)
+
+          //session
+          uploader.uploadLabeledSession(dayId, labeled)
+        }
       } else {
         Log.w(TAG, "metrics is null -> nothing saved")
       }

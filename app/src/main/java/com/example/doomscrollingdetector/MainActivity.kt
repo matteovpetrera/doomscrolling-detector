@@ -14,6 +14,8 @@ import androidx.compose.material3.Surface
 import androidx.core.net.toUri
 import com.example.doomscrollingdetector.services.TikTokEventCaptureService
 import com.example.doomscrollingdetector.ui.components.AppRoot
+import com.google.firebase.auth.FirebaseAuth
+
 
 class MainActivity : ComponentActivity() {
 
@@ -21,6 +23,7 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
 
     val initialTab = intent?.getStringExtra("open_tab")
+    FirebaseAuth.getInstance().signInAnonymously()
 
     // 1) Overlay permission (per banner/overlay)
     if (!Settings.canDrawOverlays(this)) {

@@ -3,6 +3,7 @@ plugins {
   alias(libs.plugins.kotlin.android)
   id("org.jetbrains.kotlin.plugin.compose") version "2.0.0"
   id("kotlin-kapt")
+  id("com.google.gms.google-services")
 }
 
 android {
@@ -71,4 +72,11 @@ dependencies {
   implementation("androidx.compose.ui:ui")
   implementation("androidx.compose.material3:material3")
   implementation("androidx.activity:activity-compose:1.9.0")
+
+  implementation(platform("com.google.firebase:firebase-bom:34.8.0"))
+  implementation("com.google.firebase:firebase-analytics")
+  // Auth (per identificare utenti)
+  implementation("com.google.firebase:firebase-auth-ktx:23.2.1")
+  // Firestore (storage dati)
+  implementation("com.google.firebase:firebase-firestore-ktx:25.1.4")
 }
