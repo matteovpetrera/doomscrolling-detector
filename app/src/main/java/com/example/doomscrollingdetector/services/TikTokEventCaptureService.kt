@@ -529,6 +529,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   }
 
 
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun ensureInitialThresholdsComputedIfNeeded() {
     val prefs = getSharedPreferences("thresholds_bootstrap", MODE_PRIVATE)
     val done = prefs.getBoolean("initial_done", false)
@@ -566,6 +567,14 @@ class TikTokEventCaptureService : AccessibilityService() {
 
       // 4) Salva sempre una stringa JSON valida
       thresholdRepository.saveThresholds(thresholdsJsonToSave)
+      //salvo thresholds in remoto
+      serviceScope.launch {
+        val dayId = dayIdRomeFromEpochMs(System.currentTimeMillis())
+        val uploader = FirestoreUploader(this@TikTokEventCaptureService)
+
+        //thresholds
+        uploader.upsertDailyThresholds(dayId, thresholdsJsonToSave)
+      }
 
       prefs.edit() { putBoolean("initial_done", true) }
       Log.i(TAG, "✅ Initial thresholds computed (server or fallback) and saved")
@@ -675,20 +684,20 @@ class TikTokEventCaptureService : AccessibilityService() {
         val labeledYesterday = sessionRepository.loadYesterdaySessions()
 
         // 2) thresholds correnti
-        val thresholdsJson = thresholdRepository.loadThresholds()?: "{}"
+        val thresholdsJson = thresholdRepository.loadThresholds()
 
         // 3) upload pacchetto di ieri
-        uploader.uploadDayPackage(
-          dayId = yesterdayId,
-          unlabeledSessions = unlabeledYesterday,
-          labeledSessions = labeledYesterday,
-          thresholdsJson = thresholdsJson,
-          appPhase = phaseManager.currentPhase()
-        )
-
-        //segno il sync
-        prefs.edit() { putString("last_synced_day", todayId) }
-
+        if(unlabeledYesterday.isNotEmpty() || labeledYesterday.isNotEmpty() || !thresholdsJson.isNullOrEmpty()){
+          uploader.uploadDayPackage(
+            dayId = yesterdayId,
+            unlabeledSessions = unlabeledYesterday,
+            labeledSessions = labeledYesterday,
+            thresholdsJson = thresholdsJson,
+            appPhase = phaseManager.currentPhase()
+          )
+          //segno il sync
+          prefs.edit() { putString("last_synced_day", todayId) }
+        }
       } catch (t: Throwable) {
         Log.w(TAG, "⚠️ Daily Firestore sync failed: ${t.message}")
       }

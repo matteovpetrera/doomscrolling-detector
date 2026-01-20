@@ -16,7 +16,7 @@ class FirestoreUploader(
     dayId: String, // es "20260120"
     unlabeledSessions: List<UnlabeledSession>,
     labeledSessions: List<LabeledSession>,
-    thresholdsJson: String, // come la stai salvando tu
+    thresholdsJson: String?, // come la stai salvando tu
     appPhase: AppPhaseManager.Phase
   ) {
     val uid = FirebaseIdentity.ensureUid()
@@ -51,7 +51,7 @@ class FirestoreUploader(
     ref.set(payload).await()
   }
 
-  suspend fun upsertDailyThresholds(dayId: String, thresholdsJson: String) {
+  suspend fun upsertDailyThresholds(dayId: String, thresholdsJson: String?) {
     val uid = FirebaseIdentity.ensureUid()
 
     val ref = db.collection("users")
