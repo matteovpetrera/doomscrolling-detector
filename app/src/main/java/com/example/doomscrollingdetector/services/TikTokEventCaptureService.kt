@@ -613,6 +613,7 @@ class TikTokEventCaptureService : AccessibilityService() {
   // ----------------------------
   // DETECTION
   // ----------------------------
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun startRealtimeDetection() {
     if (phaseManager.currentPhase() != AppPhaseManager.Phase.DETECTION) return
     if (thresholdRepository.loadThresholdsObj() == null) {
@@ -634,6 +635,7 @@ class TikTokEventCaptureService : AccessibilityService() {
     realtimeJob = null
   }
 
+  @RequiresApi(Build.VERSION_CODES.O)
   @SuppressLint("MissingPermission")
   private fun runRealtimeCheck() {
     val now = System.currentTimeMillis()
@@ -665,6 +667,7 @@ class TikTokEventCaptureService : AccessibilityService() {
 
       repo.saveDoomSession(
         DoomSessionSummary(
+          sessionId = UUID.randomUUID().toString(),
           timestamp = now,
           metrics = metricsSoFar,
           triggeredSignals = decision.triggeredSignals,
@@ -673,10 +676,23 @@ class TikTokEventCaptureService : AccessibilityService() {
         )
       )
 
+
+
       //NOTIFICA RISCHIO ALTO
       val notifService = NotificationsServiceProvider.get(this)
       serviceScope.launch {
         notifService.notifyRiskHigh()
+        val dayId = dayIdRomeFromEpochMs(System.currentTimeMillis())
+        val uploader = FirestoreUploader(this@TikTokEventCaptureService)
+
+        uploader.uploadDoomSession(dayId, DoomSessionSummary(
+          sessionId = UUID.randomUUID().toString(),
+          timestamp = now,
+          metrics = metricsSoFar,
+          triggeredSignals = decision.triggeredSignals,
+          watchTimes = watchTimes,
+          samplePeriodMs = REALTIME_INTERVAL_MS
+        ))
       }
 
       // TODO: mostra overlay/notifica

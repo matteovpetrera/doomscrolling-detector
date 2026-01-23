@@ -1,6 +1,7 @@
 package com.example.doomscrollingdetector.data.model
 
 data class DoomSessionSummary(
+  val sessionId: String,
   val timestamp: Long,
   val metrics: SessionMetrics,
   val triggeredSignals: List<String> = emptyList(),

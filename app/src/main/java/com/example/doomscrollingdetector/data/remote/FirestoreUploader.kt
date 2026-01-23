@@ -2,7 +2,9 @@ package com.example.doomscrollingdetector.data.remote
 
 import android.content.Context
 import android.os.Build
+import com.example.doomscrollingdetector.data.model.DoomSessionSummary
 import com.example.doomscrollingdetector.data.model.LabeledSession
+import com.example.doomscrollingdetector.data.model.SessionMetrics
 import com.example.doomscrollingdetector.data.model.UnlabeledSession
 import com.example.doomscrollingdetector.domain.AppPhaseManager
 import com.google.firebase.firestore.FirebaseFirestore
@@ -108,6 +110,26 @@ class FirestoreUploader(
       "labelType" to "LABELED",
       "userLabelDoom" to s.userLabelDoom,
       "userEstimatedMinutes" to s.userEstimatedMinutes,
+      "metrics" to s.metrics.toFirestoreMap()
+    )
+
+    ref.set(payload).await()
+  }
+  suspend fun uploadDoomSession(dayId: String, s: DoomSessionSummary) {
+    val uid = FirebaseIdentity.ensureUid()
+
+    val ref = db.collection("users")
+      .document(uid)
+      .collection("days")
+      .document(dayId)
+      .collection("sessions_doom")
+      .document(s.sessionId)
+
+    val payload = mapOf(
+      "sessionId" to s.sessionId,
+      "timestamp" to s.timestamp,
+      "triggeredSignals" to s.triggeredSignals,
+      "watchTimes" to s.watchTimes,
       "metrics" to s.metrics.toFirestoreMap()
     )
 
