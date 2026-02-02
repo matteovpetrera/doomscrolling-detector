@@ -188,7 +188,9 @@ class TikTokEventCaptureService : AccessibilityService() {
     }
 
     //TODO rimuovere commento per production -> in fase testing non necessario fare chiamate a LLM per non consumare credito
-    //startScreenshotRoutine()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      startScreenshotRoutine()
+    }
     checkAndRunDailyFirestoreSync()
   }
 
