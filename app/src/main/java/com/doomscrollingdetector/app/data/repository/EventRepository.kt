@@ -1,0 +1,41 @@
+package com.doomscrollingdetector.app.data.repository
+
+import com.doomscrollingdetector.app.data.model.ContentTypeEvent
+import com.doomscrollingdetector.app.data.model.InteractionEvent
+import com.doomscrollingdetector.app.data.model.ScrollEvent
+
+class EventRepository {
+
+  private val scrollEvents = mutableListOf<ScrollEvent>()
+  private val interactionEvents = mutableListOf<InteractionEvent>()
+  private val watchTimes = mutableListOf<Long>()
+  private val contentEvents = mutableListOf<ContentTypeEvent>()
+
+  fun addScrollEvent(event: ScrollEvent) {
+    scrollEvents.add(event)
+  }
+
+  fun addInteractionEvent(event: InteractionEvent) {
+    interactionEvents.add(event)
+  }
+
+  fun addWatchTime(time: Long) {
+    watchTimes.add(time)
+  }
+
+  fun getScrollEvents() = scrollEvents.toList()
+  fun getInteractionEvents() = interactionEvents.toList()
+  fun getWatchTimes() = watchTimes.toList()
+
+  fun addContentTypeEvent(event: ContentTypeEvent) {
+    contentEvents.add(event)
+  }
+
+  fun getContentTypeEvents(): List<ContentTypeEvent> = contentEvents.toList()
+
+  fun clear() {
+    scrollEvents.clear()
+    interactionEvents.clear()
+    watchTimes.clear()
+  }
+}

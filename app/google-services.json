@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:729418494380:android:ddd8e71743f95555520a09",
+        "android_client_info": {
+          "package_name": "com.doomscrollingdetector.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeC3IR8lhlVVZaGCtCrWxF-6eg_a-q6kw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:729418494380:android:3ba373bc42457460520a09",
         "android_client_info": {
           "package_name": "com.example.doomscrollingdetector"

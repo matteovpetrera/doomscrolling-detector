@@ -20,7 +20,7 @@
         >
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.doomscrollingdetector.app.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -29,7 +29,7 @@
         </activity>
 
         <service
-            android:name=".services.TikTokEventCaptureService"
+            android:name="com.doomscrollingdetector.app.services.TikTokEventCaptureService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>
@@ -41,11 +41,11 @@
         </service>
 
         <service
-            android:name=".ui.components.FeedbackOverlayService"
+            android:name="com.doomscrollingdetector.app.components.FeedbackOverlayService"
             android:exported="false" />
 
         <service
-            android:name=".ui.components.DoomOverlayService"
+            android:name="com.doomscrollingdetector.app.components.DoomOverlayService"
             android:exported="false" />
 
 
